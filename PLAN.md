@@ -223,7 +223,11 @@ then the chosen sync adapter (Phase 2b). More than one adapter can be added late
 - Suggested tabs: **Games** (RPS, PC Gamer, Automaton) and **General** (Slate). Adding a source means one line in config.
 - Feeds parsed on the server with `feedparser`, merged, de-duplicated and sorted by date.
 - Possible extra adapters later: Hacker News, Reddit.
-- Each item shows a headline, source, relative time and thumbnail if available. "Read" state is stored.
+- Each item shows a headline, source, relative time and thumbnail if available. "Read" state is stored
+  on the server (SQLite) and forgotten after 90 days.
+- Thumbnails go through the server (`/api/news/image/<id>`): the extension page may only load images
+  from it, and the news sites don't see each new tab. Known CDNs are asked for a 480 px copy.
+- A feed that fails keeps showing its last good stories; the card names the feeds that couldn't be reached.
 - Cache for 10–15 minutes per feed, fetched in parallel with per-feed timeouts so one slow feed doesn't block the rest.
 
 ### 4.6 Twitch: live status for a hand-picked list
@@ -316,7 +320,7 @@ my-new-tab/
 | **1b. Privacy mode + OBS** ✅ | Privacy levels in the widget contract, server-side redaction, SSE push, OBS WebSocket client, manual toggle, fail-safe rules. Built before the personal widgets (tasks, calendar), so each one is written with it from the start. | 1 day |
 | **2. Tasks (local)** ✅ | SQLite schema, task API, local list, quick-add with natural-language dates, overdue/today/upcoming views, offline queue, locked while streaming | 1 day |
 | **2b. Task sync** | Sync adapter for the chosen app (Todoist or MS To Do recommended) | 1 day |
-| **3. News** | RPS, PC Gamer, Automaton and Slate feeds, cache layer, category tabs, read state | 1 day |
+| **3. News** ✅ | RPS, PC Gamer, Automaton and Slate feeds, cache layer, category tabs, read state | 1 day |
 | **4. Twitch** | App token, live status for the hand-picked channel list | ½ day |
 | **5. YouTube** | Handle → ID lookup, RSS + `videos.list` live detection, live/upcoming/new sections | 1 day |
 | **6. Anki** | AnkiConnect setup, due-count widget with per-deck breakdown | ½ day |

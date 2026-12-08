@@ -63,6 +63,23 @@ Ticking off a repeating task creates the next one, counted from its due date. Ho
 work while the server is off: the changes are kept and sent when it's back. Tasks are hidden, and the task
 API is locked, while privacy mode is on.
 
+## News
+
+Feeds are set under `news` in `config.json`: each tab has a name and a list of feeds.
+
+```json
+"news": {
+  "tabs": [
+    { "name": "Games", "feeds": [{ "name": "Rock Paper Shotgun", "url": "https://www.rockpapershotgun.com/feed" }] }
+  ],
+  "maxPerTab": 60,
+  "maxAgeDays": 14
+}
+```
+
+Any RSS or Atom feed works. Feeds are checked every 15 minutes. Opening a story marks it read; read
+stories fade. If a site is down, its last stories stay and the card says which feed couldn't be reached.
+
 ## Streaming privacy mode (OBS)
 
 While you're live, the page hides personal information. Tasks and the calendar are hidden, the weather
