@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import sqlite3
 from pathlib import Path
 
 import httpx
@@ -18,7 +19,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 @pytest.fixture
 async def ctx():
     async with httpx.AsyncClient() as http:
-        yield WidgetContext(config=load_config(), http=http)
+        yield WidgetContext(config=load_config(), http=http, db=sqlite3.connect(":memory:"))
 
 
 @respx.mock

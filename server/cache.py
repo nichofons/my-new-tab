@@ -64,7 +64,7 @@ class WidgetCache:
         cached = self._read(widget.id)
         stale = force or cached is None or time.time() - cached[1] > widget.ttl
         if stale:
-            if wait or cached is None:
+            if wait or cached is None or widget.ttl == 0:
                 await self.refresh(widget)
                 cached = self._read(widget.id)
             else:

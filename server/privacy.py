@@ -11,7 +11,6 @@ the middle of a stream also stays private.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import sqlite3
 from typing import Literal, Optional
@@ -19,6 +18,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel
 
 from .config import ObsTrigger, PrivacyConfig, PrivacyLevel
+from .events import EventBus
 
 ManualMode = Literal["auto", "on", "off"]
 
@@ -51,9 +51,10 @@ class PrivacyInfo(BaseModel):
 
 
 class PrivacyState:
-    def __init__(self, conn: sqlite3.Connection, config: PrivacyConfig):
+    def __init__(self, conn: sqlite3.Connection, config: PrivacyConfig, bus: Optional[EventBus] = None):
         self.conn = conn
         self.config = config
+        self.bus = bus or EventBus()
         conn.executescript(SCHEMA)
         saved = self._load()
         self.manual: ManualMode = saved.get("manual", "auto")
@@ -65,7 +66,6 @@ class PrivacyState:
         }
         self.obs_connected = False
         self.obs_error: Optional[str] = None
-        self._subscribers: set[asyncio.Queue[PrivacyInfo]] = set()
 
     # ---- persistence -------------------------------------------------------------------------
 
@@ -141,16 +141,4 @@ class PrivacyState:
 
     def _changed(self) -> None:
         self._save()
-        info = self.info()
-        for q in list(self._subscribers):
-            q.put_nowait(info)
-
-    # ---- live updates for /api/events ----------------------------------------------------------
-
-    def subscribe(self) -> asyncio.Queue[PrivacyInfo]:
-        q: asyncio.Queue[PrivacyInfo] = asyncio.Queue()
-        self._subscribers.add(q)
-        return q
-
-    def unsubscribe(self, q: asyncio.Queue[PrivacyInfo]) -> None:
-        self._subscribers.discard(q)
+        self.bus.publish("privacy", self.info())  # → /api/events → every open tab

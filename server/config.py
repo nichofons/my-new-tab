@@ -70,6 +70,8 @@ class PrivacyConfig(BaseModel):
 
 class Config(_Section):
     theme: str = "dark"
+    # Your time zone: decides what "today" and "tomorrow" mean for tasks.
+    timezone: str = "America/Los_Angeles"
     weather: WeatherConfig = Field(default_factory=WeatherConfig)
     bookmarks: list[BookmarkGroup] = []
     news: _Section = Field(default_factory=_Section)

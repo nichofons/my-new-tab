@@ -1,5 +1,6 @@
 {
   "theme": "dark",
+  "timezone": "America/Los_Angeles",
   "weather": {
     "name": "Seattle",
     "latitude": 47.6062,

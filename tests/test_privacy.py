@@ -78,10 +78,11 @@ def test_obs_disabled_ignores_obs():
 
 def test_subscribers_hear_changes():
     s = make_state()
-    q = s.subscribe()
+    q = s.bus.subscribe()
     s.set_manual("on")
-    assert q.get_nowait().active is True
-    s.unsubscribe(q)
+    event, info = q.get_nowait()
+    assert event == "privacy" and info.active is True
+    s.bus.unsubscribe(q)
     s.set_manual("off")
     assert q.empty()
 

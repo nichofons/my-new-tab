@@ -4,6 +4,99 @@
  */
 
 export interface paths {
+    "/api/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tasks */
+        get: operations["list_tasks_api_tasks_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview
+         * @description What quick-add would make of `text`, for showing the date and priority while you type.
+         */
+        get: operations["preview_api_tasks_parse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/quick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quick Add
+         * @description Create a task from one line of text: "dentist fri 3pm !1".
+         */
+        post: operations["quick_add_api_tasks_quick_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_tasks__task_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_api_tasks__task_id__patch"];
+        trace?: never;
+    };
+    "/api/tasks/{task_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete */
+        post: operations["complete_api_tasks__task_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -71,7 +164,10 @@ export interface paths {
         };
         /**
          * Events
-         * @description Server-Sent Events: pushes `privacy` the moment it changes, so open tabs switch instantly.
+         * @description Server-Sent Events, so open tabs react instantly.
+         *
+         *     `privacy`: the full privacy state, on connect and whenever it changes.
+         *     `tasks`: tasks changed in some tab; carries no task data, the page refetches.
          */
         get: operations["events_api_events_get"];
         put?: never;
@@ -136,6 +232,19 @@ export interface components {
             server: components["schemas"]["ServerInfo"];
             privacy: components["schemas"]["PrivacyInfo"];
             widgets: components["schemas"]["WidgetEntries"];
+        };
+        /** CompleteRequest */
+        CompleteRequest: {
+            /**
+             * Done
+             * @default true
+             */
+            done: boolean;
+        };
+        /** CompleteResult */
+        CompleteResult: {
+            task: components["schemas"]["Task"];
+            next?: components["schemas"]["Task"] | null;
         };
         /** Current */
         Current: {
@@ -242,6 +351,23 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** ParsedTask */
+        ParsedTask: {
+            /** Title */
+            title: string;
+            /** Due */
+            due?: string | null;
+            /** Duetime */
+            dueTime?: string | null;
+            /**
+             * Priority
+             * @default 0
+             * @enum {integer}
+             */
+            priority: 0 | 1 | 2 | 3;
+            /** Repeat */
+            repeat?: ("daily" | "weekdays" | "weekly" | "monthly" | "yearly") | null;
+        };
         /** PrivacyInfo */
         PrivacyInfo: {
             /** Active */
@@ -265,12 +391,107 @@ export interface components {
              */
             hiddenWidgets: "placeholder" | "remove";
         };
+        /** QuickAdd */
+        QuickAdd: {
+            /** Text */
+            text: string;
+        };
         /** ServerInfo */
         ServerInfo: {
             /** Version */
             version: string;
             /** Time */
             time: number;
+        };
+        /** Task */
+        Task: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Due */
+            due?: string | null;
+            /** Duetime */
+            dueTime?: string | null;
+            /**
+             * Priority
+             * @default 0
+             * @enum {integer}
+             */
+            priority: 0 | 1 | 2 | 3;
+            /** Repeat */
+            repeat?: ("daily" | "weekdays" | "weekly" | "monthly" | "yearly") | null;
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
+            /** Doneat */
+            doneAt?: number | null;
+            /**
+             * List
+             * @default local
+             */
+            list: string;
+            /** Createdat */
+            createdAt: number;
+            /** Updatedat */
+            updatedAt: number;
+        };
+        /** TaskCreate */
+        TaskCreate: {
+            /** Title */
+            title: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Due */
+            due?: string | null;
+            /** Duetime */
+            dueTime?: string | null;
+            /**
+             * Priority
+             * @default 0
+             * @enum {integer}
+             */
+            priority: 0 | 1 | 2 | 3;
+            /** Repeat */
+            repeat?: ("daily" | "weekdays" | "weekly" | "monthly" | "yearly") | null;
+        };
+        /**
+         * TaskUpdate
+         * @description Partial update: only the fields you send change. Send null to clear due, dueTime or repeat.
+         */
+        TaskUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Due */
+            due?: string | null;
+            /** Duetime */
+            dueTime?: string | null;
+            /** Priority */
+            priority?: (0 | 1 | 2 | 3) | null;
+            /** Repeat */
+            repeat?: ("daily" | "weekdays" | "weekly" | "monthly" | "yearly") | null;
+        };
+        /** TasksData */
+        TasksData: {
+            /** Tasks */
+            tasks: components["schemas"]["Task"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
         };
         /** Tile */
         Tile: {
@@ -317,6 +538,7 @@ export interface components {
         /** WidgetEntries */
         WidgetEntries: {
             weather: components["schemas"]["WidgetEntry_WeatherData_"];
+            tasks: components["schemas"]["WidgetEntry_TasksData_"];
             bookmarks: components["schemas"]["WidgetEntry_BookmarksData_"];
         };
         /** WidgetEntry */
@@ -342,6 +564,25 @@ export interface components {
         /** WidgetEntry[BookmarksData] */
         WidgetEntry_BookmarksData_: {
             data?: components["schemas"]["BookmarksData"] | null;
+            /** Updatedat */
+            updatedAt?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
+        /** WidgetEntry[TasksData] */
+        WidgetEntry_TasksData_: {
+            data?: components["schemas"]["TasksData"] | null;
             /** Updatedat */
             updatedAt?: number | null;
             /** Error */
@@ -386,6 +627,222 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_tasks_api_tasks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TasksData"];
+                };
+            };
+        };
+    };
+    create_api_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_tasks_parse_get: {
+        parameters: {
+            query: {
+                text: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParsedTask"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quick_add_api_tasks_quick_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_tasks__task_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_tasks__task_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_api_tasks__task_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompleteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;

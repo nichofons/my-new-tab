@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import os
 import time
 from contextlib import asynccontextmanager
@@ -18,9 +19,12 @@ from . import __version__
 from .cache import WidgetCache
 from .config import PORT, PrivacyLevel, load_config, obs_password
 from .db import connect
+from .events import EventBus
 from .favicons import Favicons, domain_of
 from .obs import ObsWatcher
 from .privacy import ManualMode, PrivacyInfo, PrivacyState
+from .routes_tasks import router as tasks_router
+from .tasks import TaskStore
 from .widgets import all_widgets
 from .widgets.base import Widget, WidgetContext
 
@@ -88,9 +92,11 @@ async def lifespan(app: FastAPI):
     http = httpx.AsyncClient(timeout=10, follow_redirects=True,
                              headers={"User-Agent": f"my-new-tab/{__version__}"})
     app.state.config = load_config()
-    app.state.cache = WidgetCache(conn, WidgetContext(config=app.state.config, http=http))
+    app.state.cache = WidgetCache(conn, WidgetContext(config=app.state.config, http=http, db=conn))
     app.state.favicons = Favicons(conn, http)
-    app.state.privacy = PrivacyState(conn, app.state.config.privacy)
+    app.state.bus = EventBus()
+    app.state.privacy = PrivacyState(conn, app.state.config.privacy, app.state.bus)
+    app.state.tasks = TaskStore(conn)
     obs_cfg = app.state.config.privacy.obs
     watcher = None
     if obs_cfg.enabled and os.environ.get("NEWTAB_OBS") != "off":  # tests turn it off
@@ -105,6 +111,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="My New Tab", version=__version__, lifespan=lifespan)
+app.include_router(tasks_router)
 
 
 @app.middleware("http")
@@ -163,28 +170,34 @@ async def set_privacy(body: ManualRequest, request: Request) -> PrivacyInfo:
 @app.get("/api/events", response_class=StreamingResponse,
          responses={200: {"content": {"text/event-stream": {}}}})
 async def events(request: Request) -> StreamingResponse:
-    """Server-Sent Events: pushes `privacy` the moment it changes, so open tabs switch instantly."""
+    """Server-Sent Events, so open tabs react instantly.
+
+    `privacy`: the full privacy state, on connect and whenever it changes.
+    `tasks`: tasks changed in some tab; carries no task data, the page refetches.
+    """
     state: PrivacyState = request.app.state.privacy
-    queue = state.subscribe()
+    bus: EventBus = request.app.state.bus
+    queue = bus.subscribe()
 
     async def stream():
         try:
             yield sse("privacy", state.info())
             while not await request.is_disconnected():
                 try:
-                    info = await asyncio.wait_for(queue.get(), timeout=15)
-                    yield sse("privacy", info)
+                    event, payload = await asyncio.wait_for(queue.get(), timeout=15)
+                    yield sse(event, payload)
                 except asyncio.TimeoutError:
                     yield ": keep-alive\n\n"  # comment line; stops proxies and timeouts closing it
         finally:
-            state.unsubscribe(queue)
+            bus.unsubscribe(queue)
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-store"})
 
 
-def sse(event: str, model: BaseModel) -> str:
-    return f"event: {event}\ndata: {model.model_dump_json()}\n\n"
+def sse(event: str, payload: BaseModel | dict) -> str:
+    data = payload.model_dump_json() if isinstance(payload, BaseModel) else json.dumps(payload)
+    return f"event: {event}\ndata: {data}\n\n"
 
 
 @app.get("/api/favicon/{domain}", responses={200: {"content": {"image/*": {}}}, 404: {}})
