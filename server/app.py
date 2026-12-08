@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import os
 import time
 from contextlib import asynccontextmanager
 from typing import Generic, Optional, TypeVar
@@ -14,9 +16,10 @@ from pydantic import BaseModel, create_model
 
 from . import __version__
 from .cache import WidgetCache
-from .config import PORT, PrivacyLevel, load_config
+from .config import PORT, PrivacyLevel, load_config, obs_password
 from .db import connect
 from .favicons import Favicons, domain_of
+from .obs import ObsWatcher
 from .privacy import ManualMode, PrivacyInfo, PrivacyState
 from .widgets import all_widgets
 from .widgets.base import Widget, WidgetContext
@@ -88,7 +91,15 @@ async def lifespan(app: FastAPI):
     app.state.cache = WidgetCache(conn, WidgetContext(config=app.state.config, http=http))
     app.state.favicons = Favicons(conn, http)
     app.state.privacy = PrivacyState(conn, app.state.config.privacy)
+    obs_cfg = app.state.config.privacy.obs
+    watcher = None
+    if obs_cfg.enabled and os.environ.get("NEWTAB_OBS") != "off":  # tests turn it off
+        watcher = asyncio.create_task(ObsWatcher(app.state.privacy, obs_cfg, obs_password()).run())
     yield
+    if watcher:
+        watcher.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await watcher
     await http.aclose()
     conn.close()
 

@@ -35,7 +35,7 @@ export function describe(p: PrivacyInfo): string {
       return 'Privacy mode is on: OBS was live and hasn\'t confirmed it stopped. Click to force it off.';
     default:
       return p.obs.enabled && !p.obs.connected
-        ? 'Privacy mode is off. OBS is not connected. Click to turn it on.'
+        ? `Privacy mode is off. OBS is not connected${p.obs.error ? ` (${p.obs.error})` : ''}. Click to turn it on.`
         : 'Privacy mode is off. Click to turn it on.';
   }
 }
