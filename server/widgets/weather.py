@@ -151,6 +151,10 @@ class WeatherWidget(Widget):
     id = "weather"
     ttl = 15 * 60
     model = WeatherData
+    privacy = "redact"  # forecast is fine on stream; the city name gives away where you live
+
+    def redact(self, data: WeatherData) -> WeatherData:
+        return data.model_copy(update={"location": ""})
 
     async def fetch(self, ctx: WidgetContext) -> WeatherData:
         cfg = ctx.config.weather

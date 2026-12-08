@@ -14,11 +14,12 @@ from pydantic import BaseModel, create_model
 
 from . import __version__
 from .cache import WidgetCache
-from .config import PORT, load_config
+from .config import PORT, PrivacyLevel, load_config
 from .db import connect
 from .favicons import Favicons, domain_of
+from .privacy import ManualMode, PrivacyInfo, PrivacyState
 from .widgets import all_widgets
-from .widgets.base import WidgetContext
+from .widgets.base import Widget, WidgetContext
 
 T = TypeVar("T")
 
@@ -38,6 +39,8 @@ class WidgetEntry(BaseModel, Generic[T]):
     data: Optional[T] = None
     updatedAt: Optional[float] = None  # unix seconds of the last good fetch
     error: Optional[str] = None  # last fetch error, if the source is failing
+    privacy: PrivacyLevel = "hide"  # this widget's level in privacy mode
+    hidden: bool = False  # True when privacy mode withheld the data
 
 
 class ServerInfo(BaseModel):
@@ -54,7 +57,26 @@ WidgetEntries = create_model(
 
 class Bootstrap(BaseModel):
     server: ServerInfo
+    privacy: PrivacyInfo
     widgets: WidgetEntries  # type: ignore[valid-type]
+
+
+class ManualRequest(BaseModel):
+    mode: ManualMode
+
+
+def apply_privacy(widget: Widget, entry: dict, state: PrivacyState) -> WidgetEntry:
+    """Shape one cached entry for the page. In privacy mode, personal data never leaves the server."""
+    level = state.level_for(widget.id, widget.privacy)
+    out = WidgetEntry(**entry, privacy=level)
+    if not state.active or level == "public":
+        return out
+    if level == "redact" and out.data is not None:
+        redacted = widget.redact(widget.model.model_validate(out.data))
+        if redacted is not None:
+            return out.model_copy(update={"data": redacted.model_dump(mode="json")})
+    # "hide", or a redact that removed everything: send nothing, not even the error text.
+    return WidgetEntry(privacy=level, hidden=True, updatedAt=out.updatedAt)
 
 
 @asynccontextmanager
@@ -65,6 +87,7 @@ async def lifespan(app: FastAPI):
     app.state.config = load_config()
     app.state.cache = WidgetCache(conn, WidgetContext(config=app.state.config, http=http))
     app.state.favicons = Favicons(conn, http)
+    app.state.privacy = PrivacyState(conn, app.state.config.privacy)
     yield
     await http.aclose()
     conn.close()
@@ -102,11 +125,28 @@ async def health() -> ServerInfo:
 async def bootstrap(request: Request) -> Bootstrap:
     """Everything the page needs on load, from cache. Stale widgets refresh in the background."""
     cache: WidgetCache = request.app.state.cache
+    state: PrivacyState = request.app.state.privacy
     entries = await asyncio.gather(*(cache.get(w) for w in WIDGETS.values()))
     return Bootstrap(
         server=ServerInfo(version=__version__, time=time.time()),
-        widgets=WidgetEntries(**dict(zip(WIDGETS, entries))),
+        privacy=state.info(),
+        widgets=WidgetEntries(**{
+            w.id: apply_privacy(w, e, state) for w, e in zip(WIDGETS.values(), entries)
+        }),
     )
+
+
+@app.get("/api/privacy")
+async def get_privacy(request: Request) -> PrivacyInfo:
+    return request.app.state.privacy.info()
+
+
+@app.post("/api/privacy")
+async def set_privacy(body: ManualRequest, request: Request) -> PrivacyInfo:
+    """Manual override: "on" forces privacy mode, "off" forces it off, "auto" follows OBS."""
+    state: PrivacyState = request.app.state.privacy
+    state.set_manual(body.mode)
+    return state.info()
 
 
 @app.get("/api/favicon/{domain}", responses={200: {"content": {"image/*": {}}}, 404: {}})
@@ -132,4 +172,5 @@ async def widget(widget_id: str, request: Request, refresh: bool = False) -> Wid
     w = WIDGETS.get(widget_id)
     if w is None:
         raise HTTPException(404, f"unknown widget {widget_id!r}")
-    return WidgetEntry(**await request.app.state.cache.get(w, force=refresh, wait=refresh))
+    entry = await request.app.state.cache.get(w, force=refresh, wait=refresh)
+    return apply_privacy(w, entry, request.app.state.privacy)

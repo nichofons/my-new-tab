@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field
@@ -42,7 +43,29 @@ class Bookmark(BaseModel):
 
 class BookmarkGroup(BaseModel):
     group: str
+    safeOnStream: bool = False  # still shown in privacy mode
     items: list[Bookmark] = []
+
+
+PrivacyLevel = Literal["public", "redact", "hide"]
+ObsTrigger = Literal["streaming", "recording", "virtualcam"]
+
+
+class ObsConfig(BaseModel):
+    enabled: bool = True
+    host: str = "127.0.0.1"
+    port: int = 4455
+    # Which OBS outputs turn privacy mode on.
+    triggers: list[ObsTrigger] = ["streaming"]
+
+
+class PrivacyConfig(BaseModel):
+    obs: ObsConfig = Field(default_factory=ObsConfig)
+    showIndicator: bool = True
+    # How hidden widgets look in privacy mode: a neutral placeholder card, or removed from the page.
+    hiddenWidgets: Literal["placeholder", "remove"] = "placeholder"
+    # Per-widget override of the widget's own default level.
+    widgets: dict[str, PrivacyLevel] = {}
 
 
 class Config(_Section):
@@ -54,12 +77,18 @@ class Config(_Section):
     youtube: _Section = Field(default_factory=_Section)
     tasks: _Section = Field(default_factory=_Section)
     anki: _Section = Field(default_factory=_Section)
+    privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
 
 
 def config_path() -> Path:
     """config.json is your own (git-ignored) copy; the example is used until you create it."""
     own = ROOT / "config.json"
     return own if own.exists() else ROOT / "config.example.json"
+
+
+def obs_password() -> str:
+    """The OBS WebSocket password, from .env (never from config.json, which may be shared)."""
+    return os.environ.get("OBS_WEBSOCKET_PASSWORD", "")
 
 
 def load_config() -> Config:

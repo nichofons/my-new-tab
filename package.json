@@ -12,7 +12,7 @@
     "ext:lint": "web-ext lint --source-dir extension",
     "ext:sign": "web-ext sign --source-dir extension --channel unlisted",
     "dev": "concurrently -k -n vite,firefox \"npm:watch\" \"npm:ext:run\"",
-    "gen:types": "openapi-typescript http://127.0.0.1:7777/openapi.json -o web/src/lib/api-types.ts"
+    "gen:types": ".venv\\Scripts\\python -m server.openapi data/openapi.json && openapi-typescript data/openapi.json -o web/src/lib/api-types.ts"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

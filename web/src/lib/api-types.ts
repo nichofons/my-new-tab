@@ -41,6 +41,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Privacy */
+        get: operations["get_privacy_api_privacy_get"];
+        put?: never;
+        /**
+         * Set Privacy
+         * @description Manual override: "on" forces privacy mode, "off" forces it off, "auto" follows OBS.
+         */
+        post: operations["set_privacy_api_privacy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/favicon/{domain}": {
         parameters: {
             query?: never;
@@ -93,6 +114,7 @@ export interface components {
         /** Bootstrap */
         Bootstrap: {
             server: components["schemas"]["ServerInfo"];
+            privacy: components["schemas"]["PrivacyInfo"];
             widgets: components["schemas"]["WidgetEntries"];
         };
         /** Current */
@@ -151,6 +173,8 @@ export interface components {
         Group: {
             /** Name */
             name: string;
+            /** Safeonstream */
+            safeOnStream: boolean;
             /** Tiles */
             tiles: components["schemas"]["Tile"][];
         };
@@ -174,6 +198,52 @@ export interface components {
             icon: string;
             /** Isday */
             isDay: boolean;
+        };
+        /** ManualRequest */
+        ManualRequest: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "on" | "off";
+        };
+        /** ObsStatus */
+        ObsStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /** Connected */
+            connected: boolean;
+            /** Streaming */
+            streaming?: boolean | null;
+            /** Recording */
+            recording?: boolean | null;
+            /** Virtualcam */
+            virtualcam?: boolean | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** PrivacyInfo */
+        PrivacyInfo: {
+            /** Active */
+            active: boolean;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "manual-on" | "manual-off" | "obs-live" | "obs-unconfirmed" | "off";
+            /**
+             * Manual
+             * @enum {string}
+             */
+            manual: "auto" | "on" | "off";
+            obs: components["schemas"]["ObsStatus"];
+            /** Showindicator */
+            showIndicator: boolean;
+            /**
+             * Hiddenwidgets
+             * @enum {string}
+             */
+            hiddenWidgets: "placeholder" | "remove";
         };
         /** ServerInfo */
         ServerInfo: {
@@ -237,6 +307,17 @@ export interface components {
             updatedAt?: number | null;
             /** Error */
             error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
         };
         /** WidgetEntry[BookmarksData] */
         WidgetEntry_BookmarksData_: {
@@ -245,6 +326,17 @@ export interface components {
             updatedAt?: number | null;
             /** Error */
             error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
         };
         /** WidgetEntry[WeatherData] */
         WidgetEntry_WeatherData_: {
@@ -253,6 +345,17 @@ export interface components {
             updatedAt?: number | null;
             /** Error */
             error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
         };
     };
     responses: never;
@@ -299,6 +402,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Bootstrap"];
+                };
+            };
+        };
+    };
+    get_privacy_api_privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyInfo"];
+                };
+            };
+        };
+    };
+    set_privacy_api_privacy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

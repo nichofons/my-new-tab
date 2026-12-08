@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import httpx
 from pydantic import BaseModel
 
-from ..config import Config
+from ..config import Config, PrivacyLevel
 
 
 @dataclass
@@ -25,7 +25,18 @@ class Widget:
     ttl: float = 300
     #: The pydantic model fetch() returns. It becomes the widget's TypeScript type on the frontend.
     model: type[BaseModel] = BaseModel
+    #: What happens to this widget in streaming privacy mode (PLAN.md §2.2):
+    #:   "public": shown as normal; "redact": shown through redact(); "hide": not sent at all.
+    #: Can be overridden per widget in config.json → privacy.widgets.
+    privacy: PrivacyLevel = "hide"
 
     async def fetch(self, ctx: WidgetContext) -> BaseModel:
         """Return fresh data. Raise on failure: the cache keeps the last good result."""
         raise NotImplementedError
+
+    def redact(self, data: BaseModel) -> BaseModel:
+        """Return a copy of `data` with personal details removed. Used when the level is "redact".
+
+        The default removes everything, so a widget that forgets to implement this fails safe.
+        """
+        return None  # type: ignore[return-value]

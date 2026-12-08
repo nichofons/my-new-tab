@@ -56,7 +56,7 @@
       "tasks": "hide",
       "calendar": "hide",
       "notes": "hide",
-      "bookmarks": "hide",
+      "bookmarks": "redact",
       "weather": "redact",
       "anki": "redact"
     }
