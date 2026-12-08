@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
 
@@ -17,6 +18,8 @@ CREATE TABLE IF NOT EXISTS cache (
 
 
 def connect(path: Path | None = None) -> sqlite3.Connection:
+    if path is None and os.environ.get("NEWTAB_DB"):  # e.g. a scratch database for trying things out
+        path = Path(os.environ["NEWTAB_DB"])
     if path is None:
         DATA_DIR.mkdir(exist_ok=True)
         path = DATA_DIR / "newtab.db"

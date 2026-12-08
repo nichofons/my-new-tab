@@ -5,7 +5,16 @@
 // 3. If the server doesn't answer: show "offline", keep the snapshot on screen, retry every few seconds.
 // 4. Listen for privacy changes pushed by the server. When privacy mode turns on, private data is wiped
 //    from the screen and the snapshot at once, then the server's redacted data is fetched.
-import { fetchBootstrap, openEvents, setPrivacyMode, type Bootstrap, type ManualMode, type PrivacyInfo } from './api';
+import {
+  fetchBootstrap,
+  openEvents,
+  setPrivacyMode,
+  tasksApi,
+  type Bootstrap,
+  type ManualMode,
+  type PrivacyInfo,
+  type TasksData,
+} from './api';
 import { stripPrivate } from './privacy';
 import { load, save } from './storage';
 
@@ -28,6 +37,7 @@ class Connection {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #events: EventSource | undefined;
   #seq = 0;
+  #onlineListeners: (() => void)[] = [];
 
   async start(): Promise<void> {
     const snapshot = await load<Snapshot>(SNAPSHOT_KEY);
@@ -40,7 +50,10 @@ class Connection {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') this.refresh();
     });
-    this.#events = openEvents((info) => this.#onPrivacy(info));
+    this.#events = openEvents(
+      (info) => this.#onPrivacy(info),
+      () => this.refreshTasks(),
+    );
     await this.refresh();
   }
 
@@ -54,8 +67,10 @@ class Connection {
       if (seq !== this.#seq) return;
       this.data = data;
       this.receivedAt = Date.now() / 1000;
+      const wasOnline = this.status === 'online';
       this.status = 'online';
       this.#saveSnapshot();
+      if (!wasOnline) for (const fn of this.#onlineListeners) fn();
     } catch {
       if (seq !== this.#seq) return;
       this.status = 'offline';
@@ -63,6 +78,31 @@ class Connection {
     if (document.visibilityState === 'visible') {
       this.#timer = setTimeout(() => this.refresh(), this.status === 'online' ? REFRESH_MS : RETRY_MS);
     }
+  }
+
+  /** Call `fn` each time the server becomes reachable (after being offline, or on first contact). */
+  onOnline(fn: () => void): void {
+    this.#onlineListeners.push(fn);
+  }
+
+  /** Fetch only the task list (after a "tasks" event), without reloading every widget. */
+  async refreshTasks(): Promise<void> {
+    if (!this.data || this.privacy?.active) return;
+    const seq = this.#seq; // a full refresh or privacy change meanwhile makes this answer stale
+    try {
+      const tasks = await tasksApi.list();
+      if (seq === this.#seq && !this.privacy?.active) this.patchTasks(() => tasks);
+    } catch {
+      // Offline or locked: the full refresh deals with it.
+    }
+  }
+
+  /** Change the task list on screen (and in the snapshot) right away, e.g. with the server's reply. */
+  patchTasks(fn: (current: TasksData) => TasksData): void {
+    const entry = this.data?.widgets.tasks;
+    if (!this.data || !entry?.data || entry.hidden) return;
+    this.data.widgets.tasks = { ...entry, data: fn($state.snapshot(entry.data) as TasksData) };
+    this.#saveSnapshot();
   }
 
   async setManual(mode: ManualMode): Promise<void> {

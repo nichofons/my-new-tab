@@ -36,8 +36,51 @@ export async function setPrivacyMode(mode: ManualMode): Promise<PrivacyInfo> {
 }
 
 /** Live updates pushed by the server (Server-Sent Events). The browser reconnects by itself. */
-export function openEvents(onPrivacy: (info: PrivacyInfo) => void): EventSource {
+export function openEvents(onPrivacy: (info: PrivacyInfo) => void, onTasks: () => void): EventSource {
   const es = new EventSource(SERVER + '/api/events');
   es.addEventListener('privacy', (e) => onPrivacy(JSON.parse((e as MessageEvent).data)));
+  es.addEventListener('tasks', () => onTasks()); // carries no data: fetch the list
   return es;
 }
+
+// ---- tasks ----
+
+type S = components['schemas'];
+export type TasksData = S['TasksData'];
+export type ParsedTask = S['ParsedTask'];
+export type TaskUpdate = S['TaskUpdate'];
+export type CompleteResult = S['CompleteResult'];
+type Task = S['Task'];
+
+/** The server answered, but with an error (as opposed to not answering at all). */
+export class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function send<T>(method: string, path: string, body?: unknown, timeoutMs = 3000): Promise<T> {
+  const res = await fetch(SERVER + path, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const detail = await res.json().then((j) => j?.detail).catch(() => null);
+    throw new HttpError(res.status, typeof detail === 'string' ? detail : `${path}: HTTP ${res.status}`);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export const tasksApi = {
+  list: () => send<TasksData>('GET', '/api/tasks'),
+  parse: (text: string) => send<ParsedTask>('GET', '/api/tasks/parse?text=' + encodeURIComponent(text), undefined, 1500),
+  quickAdd: (text: string) => send<Task>('POST', '/api/tasks/quick', { text }),
+  update: (id: number, patch: TaskUpdate) => send<Task>('PATCH', `/api/tasks/${id}`, patch),
+  complete: (id: number, done: boolean) => send<CompleteResult>('POST', `/api/tasks/${id}/complete`, { done }),
+  remove: (id: number) => send<void>('DELETE', `/api/tasks/${id}`),
+};
