@@ -11,6 +11,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "tzdata>=2024.1",  # time zone database for zoneinfo; Windows doesn't ship one
     "websockets>=13",  # OBS WebSocket client
+    "feedparser>=6.0",  # news feeds (RSS and Atom)
 ]
 
 [project.optional-dependencies]

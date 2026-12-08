@@ -37,6 +37,13 @@ class Widget:
         """Return fresh data. Raise on failure: the cache keeps the last good result."""
         raise NotImplementedError
 
+    def annotate(self, data: dict, ctx: WidgetContext) -> dict:
+        """Add details that change more often than the data is fetched (e.g. news read state).
+
+        Called on every read, cached or not, with the JSON form of the data. Default: no change.
+        """
+        return data
+
     def redact(self, data: BaseModel) -> BaseModel:
         """Return a copy of `data` with personal details removed. Used when the level is "redact".
 

@@ -97,6 +97,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/news/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Read
+         * @description Mark stories read (or unread). Unknown ids are fine: they're forgotten after 90 days.
+         */
+        post: operations["set_read_api_news_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/news/image/{story_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Image
+         * @description A story's thumbnail. Only images from feeds we fetched are served, never arbitrary URLs.
+         */
+        get: operations["image_api_news_image__story_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -336,6 +376,23 @@ export interface components {
              */
             mode: "auto" | "on" | "off";
         };
+        /** NewsData */
+        NewsData: {
+            /** Tabs */
+            tabs: components["schemas"]["NewsTabData"][];
+            /**
+             * Failing
+             * @default []
+             */
+            failing: string[];
+        };
+        /** NewsTabData */
+        NewsTabData: {
+            /** Name */
+            name: string;
+            /** Stories */
+            stories: components["schemas"]["Story"][];
+        };
         /** ObsStatus */
         ObsStatus: {
             /** Enabled */
@@ -396,12 +453,47 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ReadRequest */
+        ReadRequest: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Read
+             * @default true
+             */
+            read: boolean;
+        };
         /** ServerInfo */
         ServerInfo: {
             /** Version */
             version: string;
             /** Time */
             time: number;
+        };
+        /** Story */
+        Story: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Source */
+            source: string;
+            /** Published */
+            published?: string | null;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Image */
+            image?: string | null;
+            /**
+             * Read
+             * @default false
+             */
+            read: boolean;
         };
         /** Task */
         Task: {
@@ -540,6 +632,7 @@ export interface components {
             weather: components["schemas"]["WidgetEntry_WeatherData_"];
             tasks: components["schemas"]["WidgetEntry_TasksData_"];
             bookmarks: components["schemas"]["WidgetEntry_BookmarksData_"];
+            news: components["schemas"]["WidgetEntry_NewsData_"];
         };
         /** WidgetEntry */
         WidgetEntry: {
@@ -564,6 +657,25 @@ export interface components {
         /** WidgetEntry[BookmarksData] */
         WidgetEntry_BookmarksData_: {
             data?: components["schemas"]["BookmarksData"] | null;
+            /** Updatedat */
+            updatedAt?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
+        /** WidgetEntry[NewsData] */
+        WidgetEntry_NewsData_: {
+            data?: components["schemas"]["NewsData"] | null;
             /** Updatedat */
             updatedAt?: number | null;
             /** Error */
@@ -830,6 +942,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompleteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_read_api_news_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    image_api_news_image__story_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/*": unknown;
                 };
             };
             /** @description Validation Error */

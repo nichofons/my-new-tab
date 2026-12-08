@@ -23,6 +23,7 @@ from .events import EventBus
 from .favicons import Favicons, domain_of
 from .obs import ObsWatcher
 from .privacy import ManualMode, PrivacyInfo, PrivacyState
+from .routes_news import router as news_router
 from .routes_tasks import router as tasks_router
 from .tasks import TaskStore
 from .widgets import all_widgets
@@ -112,6 +113,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="My New Tab", version=__version__, lifespan=lifespan)
 app.include_router(tasks_router)
+app.include_router(news_router)
 
 
 @app.middleware("http")

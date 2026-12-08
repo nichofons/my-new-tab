@@ -47,6 +47,22 @@ class BookmarkGroup(BaseModel):
     items: list[Bookmark] = []
 
 
+class NewsFeed(BaseModel):
+    name: str
+    url: str
+
+
+class NewsTab(BaseModel):
+    name: str
+    feeds: list[NewsFeed] = []
+
+
+class NewsConfig(_Section):
+    tabs: list[NewsTab] = []
+    maxPerTab: int = Field(default=60, ge=1, le=500)
+    maxAgeDays: int = Field(default=14, ge=1)  # older stories are dropped
+
+
 PrivacyLevel = Literal["public", "redact", "hide"]
 ObsTrigger = Literal["streaming", "recording", "virtualcam"]
 
@@ -74,7 +90,7 @@ class Config(_Section):
     timezone: str = "America/Los_Angeles"
     weather: WeatherConfig = Field(default_factory=WeatherConfig)
     bookmarks: list[BookmarkGroup] = []
-    news: _Section = Field(default_factory=_Section)
+    news: NewsConfig = Field(default_factory=NewsConfig)
     twitch: _Section = Field(default_factory=_Section)
     youtube: _Section = Field(default_factory=_Section)
     tasks: _Section = Field(default_factory=_Section)

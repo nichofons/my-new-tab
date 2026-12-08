@@ -70,7 +70,7 @@ class WidgetCache:
             else:
                 asyncio.create_task(self.refresh(widget))
         return {
-            "data": cached[0] if cached else None,
+            "data": widget.annotate(cached[0], self.ctx) if cached else None,
             "updatedAt": cached[1] if cached else None,
             "error": self._errors.get(widget.id),
         }

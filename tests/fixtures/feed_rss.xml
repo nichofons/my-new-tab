@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+  <title>Example Games</title>
+  <link>https://games.example/</link>
+  <item>
+    <title>Newest story &amp; more</title>
+    <link>https://games.example/newest</link>
+    <guid>https://games.example/?p=3</guid>
+    <pubDate>Tue, 08 Dec 2026 18:00:00 +0000</pubDate>
+    <description><![CDATA[<img src="https://assetsio.gnwcdn.com/pic.jpg?width=690&amp;quality=85" /> <p>First paragraph with <a href="#">a link</a>.</p>]]></description>
+  </item>
+  <item>
+    <title>Shared story</title>
+    <link>https://www.games.example/shared?utm=x</link>
+    <guid>https://games.example/?p=2</guid>
+    <pubDate>Tue, 08 Dec 2026 12:00:00 +0000</pubDate>
+    <description>No picture here.</description>
+  </item>
+  <item>
+    <title>Ancient story</title>
+    <link>https://games.example/ancient</link>
+    <pubDate>Mon, 02 Jan 2023 12:00:00 +0000</pubDate>
+    <description>Too old to show.</description>
+  </item>
+  <item>
+    <title>No link, skipped</title>
+    <pubDate>Tue, 08 Dec 2026 11:00:00 +0000</pubDate>
+  </item>
+</channel>
+</rss>
