@@ -1,0 +1,71 @@
+# My New Tab
+
+A personal Firefox new-tab dashboard. A small Python server on this PC gathers data such as weather, news,
+streams, tasks and Anki reviews. A Svelte page, packaged as a Firefox extension, shows that data.
+The page loads from disk instantly and keeps working with saved data when the server is off.
+See [PLAN.md](PLAN.md) for the full design and roadmap.
+
+```
+server/      Python (FastAPI) API on http://127.0.0.1:7777
+web/         Svelte + TypeScript source of the page
+extension/   Firefox extension; `npm run build` puts the page in extension/dist/
+scripts/     Windows helpers (autostart)
+tests/       Python tests (frontend tests sit next to their code in web/src)
+```
+
+## Setup (once)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+npm install
+npm run build
+```
+
+To use your own settings, copy `config.example.json` to `config.json` and edit it. Until then, the example is used.
+Secrets for later phases go in `.env`. Copy `.env.example` to get started.
+
+## Day to day
+
+| Task | Command |
+|---|---|
+| Run the server (auto-restarts on code changes) | `.venv\Scripts\python -m server --reload` |
+| Try the extension in a temporary Firefox profile, rebuilding on change | `npm run dev` |
+| Work on the page in a normal browser tab (http://localhost:5173) | `npx vite` |
+| Regenerate TypeScript types after changing a widget's Python model (server must be running) | `npm run gen:types` |
+| Tests | `.venv\Scripts\python -m pytest` and `npm test` |
+| Type-check the page | `npm run check` |
+| Lint the extension | `npm run ext:lint` |
+
+API docs are at http://127.0.0.1:7777/docs while the server runs.
+
+## Start the server at login
+
+```powershell
+.\scripts\install-autostart.ps1
+```
+
+This registers a hidden Task Scheduler task for your user. Logs go to `data\server.log`.
+To remove it, run `.\scripts\install-autostart.ps1 -Uninstall`.
+
+## Install the extension in your everyday Firefox
+
+Release Firefox only keeps signed extensions. Signing is free and private ("unlisted"):
+
+1. Create AMO API credentials at https://addons.mozilla.org/developers/addon/api/key/ (needs a Firefox account).
+2. Put them in `.env` as `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`. Then load them into the shell and sign:
+   ```powershell
+   Get-Content .env | Where-Object { $_ -match '^WEB_EXT_' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
+   npm run build; npm run ext:sign
+   ```
+3. Open the `.xpi` file that appears in `web-ext-artifacts/` with Firefox and confirm the install.
+4. When you open a new tab, Firefox asks whether to keep the extension's new-tab page. Choose **Keep changes**.
+
+Bump `version` in `extension/manifest.json` before each new signed build.
+
+## Adding a widget
+
+1. `server/widgets/<name>.py`: a `Widget` subclass with `id`, `ttl`, `model` and `async fetch()`.
+   Copy `bookmarks.py` as a template, and register the new widget in `server/widgets/__init__.py`.
+2. `npm run gen:types` (with the server running).
+3. `web/src/widgets/<Name>.svelte`: renders `entry.data`, typed as `Widgets['<name>']`. Then place it in `App.svelte`.

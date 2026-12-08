@@ -1,0 +1,29 @@
+{
+  "name": "my-new-tab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch --mode development",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "ext:run": "web-ext run --source-dir extension --start-url about:newtab",
+    "ext:lint": "web-ext lint --source-dir extension",
+    "ext:sign": "web-ext sign --source-dir extension --channel unlisted",
+    "dev": "concurrently -k -n vite,firefox \"npm:watch\" \"npm:ext:run\"",
+    "gen:types": "openapi-typescript http://127.0.0.1:7777/openapi.json -o web/src/lib/api-types.ts"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tsconfig/svelte": "^5.0.9",
+    "concurrently": "^10.1.0",
+    "openapi-typescript": "^7.13.0",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "web-ext": "^10.9.0"
+  }
+}

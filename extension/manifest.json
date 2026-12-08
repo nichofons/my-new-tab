@@ -1,0 +1,17 @@
+{
+  "manifest_version": 2,
+  "name": "My New Tab",
+  "version": "0.1.0",
+  "description": "Personal new-tab dashboard, fed by a server running on this computer.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "my-new-tab@local",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "icons": { "64": "icons/icon.svg" },
+  "chrome_url_overrides": { "newtab": "dist/index.html" },
+  "permissions": ["storage", "http://127.0.0.1:7777/*"],
+  "content_security_policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src http://127.0.0.1:7777; object-src 'none'"
+}

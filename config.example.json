@@ -1,0 +1,54 @@
+{
+  "theme": "dark",
+  "weather": {
+    "name": "Seattle",
+    "latitude": 47.6062,
+    "longitude": -122.3321,
+    "timezone": "America/Los_Angeles",
+    "units": { "temperature": "fahrenheit", "wind": "mph", "precipitation": "inch" }
+  },
+  "news": {
+    "tabs": [
+      {
+        "name": "Games",
+        "feeds": [
+          { "name": "Rock Paper Shotgun", "url": "https://www.rockpapershotgun.com/feed" },
+          { "name": "PC Gamer", "url": "https://www.pcgamer.com/rss/" },
+          { "name": "Automaton", "url": "https://automaton-media.com/en/feed/" }
+        ]
+      },
+      {
+        "name": "General",
+        "feeds": [
+          { "name": "Slate", "url": "https://slate.com/feeds/all.rss" }
+        ]
+      }
+    ]
+  },
+  "twitch": {
+    "channels": ["example_channel_1", "example_channel_2"]
+  },
+  "youtube": {
+    "channels": ["@ExampleHandle1", "@ExampleHandle2"]
+  },
+  "tasks": {
+    "localList": { "enabled": true, "name": "Local" },
+    "sync": { "provider": null, "intervalMinutes": 5 },
+    "notifications": false
+  },
+  "anki": {
+    "source": "ankiconnect",
+    "url": "http://127.0.0.1:8765",
+    "syncBeforeRead": true,
+    "pollMinutes": 20,
+    "decks": "all"
+  },
+  "bookmarks": [
+    {
+      "group": "Daily",
+      "items": [
+        { "name": "Example", "url": "https://example.com" }
+      ]
+    }
+  ]
+}

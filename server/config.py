@@ -1,0 +1,68 @@
+"""Loads config.json (or config.example.json as a fallback) and secrets from .env."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import BaseModel, ConfigDict, Field
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+
+HOST = "127.0.0.1"
+PORT = int(os.environ.get("NEWTAB_PORT", "7777"))
+
+
+class _Section(BaseModel):
+    # Sections for later phases may carry keys not modelled yet; keep them instead of failing.
+    model_config = ConfigDict(extra="allow")
+
+
+class WeatherUnits(_Section):
+    temperature: str = "fahrenheit"
+    wind: str = "mph"
+    precipitation: str = "inch"
+
+
+class WeatherConfig(_Section):
+    name: str = "Seattle"
+    latitude: float = 47.6062
+    longitude: float = -122.3321
+    timezone: str = "America/Los_Angeles"
+    units: WeatherUnits = Field(default_factory=WeatherUnits)
+
+
+class Bookmark(BaseModel):
+    name: str
+    url: str
+
+
+class BookmarkGroup(BaseModel):
+    group: str
+    items: list[Bookmark] = []
+
+
+class Config(_Section):
+    theme: str = "dark"
+    weather: WeatherConfig = Field(default_factory=WeatherConfig)
+    bookmarks: list[BookmarkGroup] = []
+    news: _Section = Field(default_factory=_Section)
+    twitch: _Section = Field(default_factory=_Section)
+    youtube: _Section = Field(default_factory=_Section)
+    tasks: _Section = Field(default_factory=_Section)
+    anki: _Section = Field(default_factory=_Section)
+
+
+def config_path() -> Path:
+    """config.json is your own (git-ignored) copy; the example is used until you create it."""
+    own = ROOT / "config.json"
+    return own if own.exists() else ROOT / "config.example.json"
+
+
+def load_config() -> Config:
+    load_dotenv(ROOT / ".env")
+    with config_path().open(encoding="utf-8") as f:
+        return Config.model_validate(json.load(f))
