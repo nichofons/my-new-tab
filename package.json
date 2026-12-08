@@ -8,7 +8,7 @@
     "watch": "vite build --watch --mode development",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "ext:run": "web-ext run --source-dir extension --start-url about:newtab",
+    "ext:run": "web-ext run --source-dir extension",
     "ext:lint": "web-ext lint --source-dir extension",
     "ext:sign": "web-ext sign --source-dir extension --channel unlisted",
     "dev": "concurrently -k -n vite,firefox \"npm:watch\" \"npm:ext:run\"",

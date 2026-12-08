@@ -9,13 +9,14 @@ from typing import Generic, Optional, TypeVar
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, create_model
 
 from . import __version__
 from .cache import WidgetCache
 from .config import PORT, load_config
 from .db import connect
+from .favicons import Favicons, domain_of
 from .widgets import all_widgets
 from .widgets.base import WidgetContext
 
@@ -26,7 +27,7 @@ WIDGETS = {w.id: w for w in all_widgets()}
 # Hosts the server answers to. Checking Host blocks DNS-rebinding attacks from web pages.
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 # Browser origins allowed to call the API: the extension, and Vite's dev server.
-DEV_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+DEV_ORIGINS = {"http://localhost:5199", "http://127.0.0.1:5199"}
 
 
 def origin_allowed(origin: str | None) -> bool:
@@ -61,7 +62,9 @@ async def lifespan(app: FastAPI):
     conn = connect()
     http = httpx.AsyncClient(timeout=10, follow_redirects=True,
                              headers={"User-Agent": f"my-new-tab/{__version__}"})
-    app.state.cache = WidgetCache(conn, WidgetContext(config=load_config(), http=http))
+    app.state.config = load_config()
+    app.state.cache = WidgetCache(conn, WidgetContext(config=app.state.config, http=http))
+    app.state.favicons = Favicons(conn, http)
     yield
     await http.aclose()
     conn.close()
@@ -104,6 +107,23 @@ async def bootstrap(request: Request) -> Bootstrap:
         server=ServerInfo(version=__version__, time=time.time()),
         widgets=WidgetEntries(**dict(zip(WIDGETS, entries))),
     )
+
+
+@app.get("/api/favicon/{domain}", responses={200: {"content": {"image/*": {}}}, 404: {}})
+async def favicon(domain: str, request: Request) -> Response:
+    """Icon for a bookmarked site. Only domains in your bookmarks are allowed."""
+    domain = domain.lower()
+    allowed = {domain_of(b.url) for g in request.app.state.config.bookmarks for b in g.items}
+    if domain not in allowed:
+        raise HTTPException(404, "not a bookmarked domain")
+    icon = await request.app.state.favicons.get(domain)
+    if icon is None:
+        raise HTTPException(404, "no icon")
+    return Response(icon[1], media_type=icon[0], headers={
+        "Cache-Control": "public, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    })
 
 
 @app.get("/api/widgets/{widget_id}")

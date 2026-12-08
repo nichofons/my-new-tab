@@ -29,9 +29,9 @@ Secrets for later phases go in `.env`. Copy `.env.example` to get started.
 
 | Task | Command |
 |---|---|
-| Run the server (auto-restarts on code changes) | `.venv\Scripts\python -m server --reload` |
+| Run the server | `.venv\Scripts\python -m server` (add `--reload` to restart on code changes; on Windows it sometimes hangs mid-reload, so restart it by hand) |
 | Try the extension in a temporary Firefox profile, rebuilding on change | `npm run dev` |
-| Work on the page in a normal browser tab (http://localhost:5173) | `npx vite` |
+| Work on the page in a normal browser tab (http://localhost:5199) | `npx vite` |
 | Regenerate TypeScript types after changing a widget's Python model (server must be running) | `npm run gen:types` |
 | Tests | `.venv\Scripts\python -m pytest` and `npm test` |
 | Type-check the page | `npm run check` |

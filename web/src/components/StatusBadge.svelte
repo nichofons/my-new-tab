@@ -12,7 +12,11 @@
 
 {#if connection.status === 'offline'}
   <button class="badge offline" onclick={() => connection.refresh()} title="Click to retry now">
-    Offline · data from {ago(connection.receivedAt, now)}
+    {#if connection.receivedAt}
+      Offline · data from {ago(connection.receivedAt, now)}
+    {:else}
+      Server not reachable · retrying
+    {/if}
   </button>
 {:else if connection.status === 'connecting'}
   <span class="badge">Connecting…</span>

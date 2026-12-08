@@ -41,6 +41,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/favicon/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Favicon
+         * @description Icon for a bookmarked site. Only domains in your bookmarks are allowed.
+         */
+        get: operations["favicon_api_favicon__domain__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/widgets/{widget_id}": {
         parameters: {
             query?: never;
@@ -65,37 +85,95 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** Bookmark */
-        Bookmark: {
-            /** Name */
-            name: string;
-            /** Url */
-            url: string;
-        };
-        /** BookmarkGroup */
-        BookmarkGroup: {
-            /** Group */
-            group: string;
-            /**
-             * Items
-             * @default []
-             */
-            items: components["schemas"]["Bookmark"][];
-        };
         /** BookmarksData */
         BookmarksData: {
             /** Groups */
-            groups: components["schemas"]["BookmarkGroup"][];
+            groups: components["schemas"]["Group"][];
         };
         /** Bootstrap */
         Bootstrap: {
             server: components["schemas"]["ServerInfo"];
             widgets: components["schemas"]["WidgetEntries"];
         };
+        /** Current */
+        Current: {
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /** Temperature */
+            temperature: number;
+            /** Feelslike */
+            feelsLike: number;
+            /** Humidity */
+            humidity: number;
+            /** Windspeed */
+            windSpeed: number;
+            /** Precipitation */
+            precipitation: number;
+            /** Description */
+            description: string;
+            /** Icon */
+            icon: string;
+            /** Isday */
+            isDay: boolean;
+        };
+        /** Day */
+        Day: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Precipitationchance */
+            precipitationChance: number;
+            /** Description */
+            description: string;
+            /** Icon */
+            icon: string;
+            /**
+             * Sunrise
+             * Format: date-time
+             */
+            sunrise: string;
+            /**
+             * Sunset
+             * Format: date-time
+             */
+            sunset: string;
+        };
+        /** Group */
+        Group: {
+            /** Name */
+            name: string;
+            /** Tiles */
+            tiles: components["schemas"]["Tile"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Hour */
+        Hour: {
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /** Temperature */
+            temperature: number;
+            /** Precipitationchance */
+            precipitationChance: number;
+            /** Icon */
+            icon: string;
+            /** Isday */
+            isDay: boolean;
         };
         /** ServerInfo */
         ServerInfo: {
@@ -103,6 +181,24 @@ export interface components {
             version: string;
             /** Time */
             time: number;
+        };
+        /** Tile */
+        Tile: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Domain */
+            domain: string;
+        };
+        /** Units */
+        Units: {
+            /** Temperature */
+            temperature: string;
+            /** Wind */
+            wind: string;
+            /** Precipitation */
+            precipitation: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -117,8 +213,20 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** WeatherData */
+        WeatherData: {
+            /** Location */
+            location: string;
+            units: components["schemas"]["Units"];
+            current: components["schemas"]["Current"];
+            /** Hourly */
+            hourly: components["schemas"]["Hour"][];
+            /** Daily */
+            daily: components["schemas"]["Day"][];
+        };
         /** WidgetEntries */
         WidgetEntries: {
+            weather: components["schemas"]["WidgetEntry_WeatherData_"];
             bookmarks: components["schemas"]["WidgetEntry_BookmarksData_"];
         };
         /** WidgetEntry */
@@ -133,6 +241,14 @@ export interface components {
         /** WidgetEntry[BookmarksData] */
         WidgetEntry_BookmarksData_: {
             data?: components["schemas"]["BookmarksData"] | null;
+            /** Updatedat */
+            updatedAt?: number | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** WidgetEntry[WeatherData] */
+        WidgetEntry_WeatherData_: {
+            data?: components["schemas"]["WeatherData"] | null;
             /** Updatedat */
             updatedAt?: number | null;
             /** Error */
@@ -183,6 +299,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Bootstrap"];
+                };
+            };
+        };
+    };
+    favicon_api_favicon__domain__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/*": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

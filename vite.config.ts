@@ -6,6 +6,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   root: 'web',
   base: './', // relative paths, required inside a moz-extension:// page
+  server: { port: 5199, strictPort: true }, // dev page; the API server allows this origin
   plugins: [svelte({ configFile: fileURLToPath(new URL('./svelte.config.js', import.meta.url)) })],
   build: {
     outDir: '../extension/dist',

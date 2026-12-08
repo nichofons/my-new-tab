@@ -63,10 +63,29 @@
   },
   "bookmarks": [
     {
+      "group": "Games",
+      "safeOnStream": true,
+      "items": [
+        { "name": "Rock Paper Shotgun", "url": "https://www.rockpapershotgun.com/" },
+        { "name": "PC Gamer", "url": "https://www.pcgamer.com/" },
+        { "name": "Automaton", "url": "https://automaton-media.com/en/" }
+      ]
+    },
+    {
+      "group": "Watch",
+      "safeOnStream": true,
+      "items": [
+        { "name": "Twitch", "url": "https://www.twitch.tv/" },
+        { "name": "YouTube", "url": "https://www.youtube.com/" }
+      ]
+    },
+    {
       "group": "Daily",
       "safeOnStream": false,
       "items": [
-        { "name": "Example", "url": "https://example.com" }
+        { "name": "Slate", "url": "https://slate.com/" },
+        { "name": "AnkiWeb", "url": "https://ankiweb.net/decks" },
+        { "name": "GitHub", "url": "https://github.com/" }
       ]
     }
   ]

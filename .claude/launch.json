@@ -4,8 +4,9 @@
     {
       "name": "web-dev",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "--port", "5173", "--strictPort"],
-      "port": 5173
+      "runtimeArgs": ["vite"],
+      "port": 5199,
+      "autoPort": false
     }
   ]
 }

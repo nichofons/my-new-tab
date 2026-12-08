@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from .base import Widget
 from .bookmarks import BookmarksWidget
+from .weather import WeatherWidget
 
 
 def all_widgets() -> list[Widget]:
-    return [BookmarksWidget()]
+    return [WeatherWidget(), BookmarksWidget()]

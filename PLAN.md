@@ -309,7 +309,7 @@ my-new-tab/
 | Phase | Deliverable | Est. effort |
 |---|---|---|
 | **0. Skeleton** ✅ | git init, FastAPI server, Svelte + TS page built into the Firefox extension, offline mode, `web-ext run` working, autostart script | ½–1 day |
-| **1. Core widgets** | Clock/date, Seattle weather in °F, bookmarks from config, dark theme | 1 day |
+| **1. Core widgets** ✅ | Clock/date, Seattle weather in °F, bookmarks from config, dark theme | 1 day |
 | **1b. Privacy mode + OBS** | Privacy levels in the widget contract, server-side redaction, SSE push, OBS WebSocket client, manual toggle, fail-safe rules. Built before the personal widgets (tasks, calendar), so each one is written with it from the start. | 1 day |
 | **2. Tasks (local)** | SQLite schema, task API, local list, quick-add with natural-language dates, overdue/today/upcoming views | 1 day |
 | **2b. Task sync** | Sync adapter for the chosen app (Todoist or MS To Do recommended) | 1 day |
