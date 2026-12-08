@@ -20,6 +20,7 @@ clock and weather, bookmarks, news, live Twitch and YouTube channels, Anki revie
 | YouTube | **Hand-picked channel list** in config. No OAuth, no Takeout import. |
 | Twitch | **Hand-picked channel list** in config. No user login needed. |
 | Look | **Dark theme** by default. Visual details to be decided later. |
+| Streaming privacy | **Connect to OBS over its WebSocket.** While you're streaming, the page switches to a *privacy mode* that hides personal information such as tasks and calendar (see §2.2). |
 
 ---
 
@@ -45,8 +46,10 @@ clock and weather, bookmarks, news, live Twitch and YouTube channels, Anki revie
 │  browser.storage for instant  │      │  /api/anki     → AnkiConnect    │         │
 │  first paint                  │      │  /api/tasks    ↔ sync adapter   ┘         │
 │  Server down → offline mode   │      │  SQLite (sqlite3) + config.json           │
-│  with saved data              │      └───────────────────────────────────────────┘
-└───────────────────────────────┘
+│  with saved data              │ SSE  │                                           │
+│  Privacy mode ◀───────────────│◀─────│  /api/events ◀── OBS WebSocket client ────┼──▶ OBS Studio
+│  (instant switch)             │      │                  (stream state)           │    127.0.0.1:4455
+└───────────────────────────────┘      └───────────────────────────────────────────┘
 ```
 
 **Why a local server rather than a pure static page?**
@@ -79,6 +82,48 @@ The dashboard itself is the fallback, because the page loads from the extension 
 
 (Handing the tab back to Firefox's built-in new tab isn't possible. Firefox blocks extensions from opening
 `about:newtab`; see [Mozilla bug 1420405](https://bugzilla.mozilla.org/show_bug.cgi?id=1420405).)
+
+### 2.2 Streaming privacy mode (OBS)
+
+When you go live, any new tab that's on stream must not show personal information.
+
+**How the server knows you're streaming**
+- OBS Studio (version 28 and later) has a **built-in WebSocket server** (protocol v5, default `127.0.0.1:4455`,
+  password-protected). Turn it on once in OBS under *Tools → WebSocket Server Settings*.
+- The Python server keeps a connection open to it with an asyncio client library (`simpleobsws`). On connect it asks
+  for the current state (`GetStreamStatus`, `GetRecordStatus`), then listens for change events
+  (`StreamStateChanged`, `RecordStateChanged`). It reconnects automatically when OBS is restarted.
+- **Triggers** are configurable: streaming (default), and optionally recording or the virtual camera.
+  Privacy mode turns on as the stream *starts*, not after it's fully live, so the first frames are already safe.
+- **Manual override:** a toggle on the page and a keyboard shortcut to force privacy mode on or off. This is
+  for screen-sharing in a call, for example, or for streaming from something other than OBS.
+
+**How the page switches instantly**
+- The page keeps a lightweight **Server-Sent Events** connection (`/api/events`) to the server, and the server
+  pushes `privacy: on/off` the moment OBS reports a change. Every open new tab switches within a fraction of a
+  second, with no reload and no waiting for the next poll.
+- The current privacy state is also part of `/api/bootstrap`, so a freshly opened tab starts in the right mode
+  before anything renders.
+
+**What changes in privacy mode**
+- Each widget declares a **privacy level** in its contract (§5):
+  - `public`: shown as normal. Examples: clock, news, Twitch and YouTube lists.
+  - `redact`: shown, but personal details are removed. Examples: weather without the city name; Anki totals
+    without deck names.
+  - `hide`: replaced by a neutral placeholder card, or dropped from the layout. Examples: tasks and reminders,
+    the calendar, notes, and bookmarks (unless a group is marked safe).
+- What counts as personal can be overridden per widget, and per bookmark group, in `config.json`.
+- **The data never leaves the server.** In privacy mode the server leaves hidden and redacted fields out of its
+  responses, rather than sending them and relying on the page to hide them. Nothing sensitive is then in the page,
+  its developer tools, or the offline snapshot.
+- A small, subtle "privacy mode" indicator shows, which can itself be hidden for a clean on-stream look.
+
+**Failing safe**
+- If the page can't reach the server, it uses the privacy state it last saw. If the last state was "streaming",
+  the offline snapshot stays redacted until the server confirms otherwise.
+- If the OBS connection drops *while streaming*, privacy mode stays on until OBS reconnects and reports the stream
+  has stopped. A dropped connection never counts as "not streaming".
+- When privacy mode turns on, the page also clears any unredacted offline snapshot, so a later offline tab can't show it.
 
 ## 3. Tech stack
 
@@ -229,6 +274,8 @@ Every widget has a Python half and a Svelte half:
 server/widgets/<name>.py          → class Widget: id, ttl, async def fetch(config, ctx) -> Model
                                     (a pydantic model; the returned data is cached by the core)
                                     + a pydantic model for its config section and defaults
+                                    + privacy: "public" | "redact" | "hide"   (see §2.2)
+                                    + def redact(data) -> Model                (for "redact" widgets)
 web/src/widgets/<Name>.svelte     → renders the data; receives { data, config, refresh }
                                     (TypeScript types generated from the pydantic models)
 ```
@@ -241,6 +288,7 @@ and layout placement. Adding a widget means adding these files and one entry in 
 ```
 my-new-tab/
   server/            Python package: app.py (FastAPI), cache.py, db.py, scheduler.py, config.py
+    privacy.py       privacy state, OBS WebSocket client, SSE event stream
     widgets/         one .py file per widget
     sync/            task-sync adapters (todoist.py, mstodo.py, …)
   web/               Svelte + TypeScript source (Vite project)
@@ -262,6 +310,7 @@ my-new-tab/
 |---|---|---|
 | **0. Skeleton** ✅ | git init, FastAPI server, Svelte + TS page built into the Firefox extension, offline mode, `web-ext run` working, autostart script | ½–1 day |
 | **1. Core widgets** | Clock/date, Seattle weather in °F, bookmarks from config, dark theme | 1 day |
+| **1b. Privacy mode + OBS** | Privacy levels in the widget contract, server-side redaction, SSE push, OBS WebSocket client, manual toggle, fail-safe rules. Built before the personal widgets (tasks, calendar), so each one is written with it from the start. | 1 day |
 | **2. Tasks (local)** | SQLite schema, task API, local list, quick-add with natural-language dates, overdue/today/upcoming views | 1 day |
 | **2b. Task sync** | Sync adapter for the chosen app (Todoist or MS To Do recommended) | 1 day |
 | **3. News** | RPS, PC Gamer, Automaton and Slate feeds, cache layer, category tabs, read state | 1 day |
@@ -279,6 +328,8 @@ Each phase ends usable: after Phase 1 it's already a working new tab.
   Widgets render immediately, then refresh in the background. Target bundle size is under 100 KB.
 - **Security:** bind to `127.0.0.1` only. Secrets only in `.env` and SQLite. Strict CSP on the extension page.
   Proxied images are restricted to known hosts. The server only accepts requests from the extension's origin.
+  The OBS WebSocket password lives in `.env`.
+- **Privacy:** while streaming, personal data is left out by the server itself, not just hidden by the page (§2.2).
 - **Resilience:** per-source timeouts and backoff. A widget shows "last updated X min ago" when its source is failing.
   If the whole server is down, the page switches to offline mode with saved data (§2.1).
 - **Backups:** the SQLite file and `config.json` are the only state. An optional script copies them to OneDrive.
@@ -294,6 +345,7 @@ Each phase ends usable: after Phase 1 it's already a working new tab.
 | Anki | The AnkiConnect add-on in Anki desktop (already running and signed in to AnkiWeb) | free |
 | Firefox signing | Firefox Account + AMO API key (for `web-ext sign`, unlisted) | free |
 | Task sync | Depends on the app: a Todoist API token, or a Microsoft/Azure app registration | free |
+| OBS | WebSocket server turned on in OBS (*Tools → WebSocket Server Settings*), and its password | free |
 
 ## 10. Still open (none of these block Phase 0 or 1)
 
@@ -302,3 +354,6 @@ Each phase ends usable: after Phase 1 it's already a working new tab.
 3. **Twitch and YouTube channel lists:** needed by Phases 4 and 5.
 4. **Bookmarks:** the sites you want as tiles. Needed by Phase 1, but placeholders are fine.
 5. **Visual details** of the dark theme: wallpaper or a solid color, accent color, how dense. Can be refined at any point.
+6. **Privacy mode details:** what else counts as personal beyond tasks and calendar (bookmarks? weather city?
+   Anki deck names?), whether recording should also trigger it, and whether hidden widgets show a placeholder
+   or disappear. Sensible defaults are in §2.2. Needed by Phase 1b.

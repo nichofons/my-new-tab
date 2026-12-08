@@ -43,9 +43,28 @@
     "pollMinutes": 20,
     "decks": "all"
   },
+  "privacy": {
+    "obs": {
+      "enabled": true,
+      "host": "127.0.0.1",
+      "port": 4455,
+      "triggers": ["streaming"]
+    },
+    "showIndicator": true,
+    "hiddenWidgets": "placeholder",
+    "widgets": {
+      "tasks": "hide",
+      "calendar": "hide",
+      "notes": "hide",
+      "bookmarks": "hide",
+      "weather": "redact",
+      "anki": "redact"
+    }
+  },
   "bookmarks": [
     {
       "group": "Daily",
+      "safeOnStream": false,
       "items": [
         { "name": "Example", "url": "https://example.com" }
       ]
