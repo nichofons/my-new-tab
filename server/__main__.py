@@ -31,7 +31,9 @@ def main() -> None:
     # Bound to 127.0.0.1 only: nothing else on the network can reach it.
     uvicorn.run("server.app:app", host=HOST, port=PORT, reload=args.reload,
                 reload_dirs=["server"] if args.reload else None,
-                log_config=None)  # use the logging set up above
+                log_config=None,  # use the logging set up above
+                # Open event streams (/api/events) would otherwise hold up Ctrl+C and reloads.
+                timeout_graceful_shutdown=2)
 
 
 if __name__ == "__main__":

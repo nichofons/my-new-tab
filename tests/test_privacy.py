@@ -86,6 +86,16 @@ def test_subscribers_hear_changes():
     assert q.empty()
 
 
+def test_sse_message_format():
+    from server.app import sse
+
+    msg = sse("privacy", make_state().info())
+    head, data, end = msg.split("\n", 2)
+    assert head == "event: privacy"
+    assert data.startswith("data: {") and '"active":false' in data
+    assert end == "\n"  # each message ends with a blank line
+
+
 # ---- what the API sends ------------------------------------------------------------------------
 
 

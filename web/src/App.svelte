@@ -1,4 +1,6 @@
 <script lang="ts">
+  import HiddenCard from './components/HiddenCard.svelte';
+  import PrivacyToggle from './components/PrivacyToggle.svelte';
   import StatusBadge from './components/StatusBadge.svelte';
   import Bookmarks from './widgets/Bookmarks.svelte';
   import Clock from './widgets/Clock.svelte';
@@ -6,17 +8,31 @@
   import { connection } from './lib/connection.svelte';
 
   const widgets = $derived(connection.data?.widgets);
+  const privacy = $derived(connection.privacy);
+  const placeholders = $derived(privacy?.hiddenWidgets !== 'remove');
 </script>
 
 <div class="page">
   <header>
     <Clock />
-    <StatusBadge />
+    <div class="status">
+      <StatusBadge />
+      <PrivacyToggle />
+    </div>
   </header>
 
   <main>
-    <Weather entry={widgets?.weather} />
-    <Bookmarks entry={widgets?.bookmarks} />
+    {#if widgets?.weather?.hidden}
+      {#if placeholders}<HiddenCard title="Weather" wide />{/if}
+    {:else}
+      <Weather entry={widgets?.weather} />
+    {/if}
+
+    {#if widgets?.bookmarks?.hidden || (privacy?.active && !widgets?.bookmarks?.data?.groups.length)}
+      {#if placeholders}<HiddenCard title="Bookmarks" />{/if}
+    {:else}
+      <Bookmarks entry={widgets?.bookmarks} />
+    {/if}
   </main>
 </div>
 
@@ -32,6 +48,12 @@
     align-items: flex-start;
     justify-content: space-between;
     margin-bottom: 28px;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   main {

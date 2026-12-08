@@ -9,7 +9,7 @@ from typing import Generic, Optional, TypeVar
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, create_model
 
 from . import __version__
@@ -147,6 +147,33 @@ async def set_privacy(body: ManualRequest, request: Request) -> PrivacyInfo:
     state: PrivacyState = request.app.state.privacy
     state.set_manual(body.mode)
     return state.info()
+
+
+@app.get("/api/events", response_class=StreamingResponse,
+         responses={200: {"content": {"text/event-stream": {}}}})
+async def events(request: Request) -> StreamingResponse:
+    """Server-Sent Events: pushes `privacy` the moment it changes, so open tabs switch instantly."""
+    state: PrivacyState = request.app.state.privacy
+    queue = state.subscribe()
+
+    async def stream():
+        try:
+            yield sse("privacy", state.info())
+            while not await request.is_disconnected():
+                try:
+                    info = await asyncio.wait_for(queue.get(), timeout=15)
+                    yield sse("privacy", info)
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"  # comment line; stops proxies and timeouts closing it
+        finally:
+            state.unsubscribe(queue)
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store"})
+
+
+def sse(event: str, model: BaseModel) -> str:
+    return f"event: {event}\ndata: {model.model_dump_json()}\n\n"
 
 
 @app.get("/api/favicon/{domain}", responses={200: {"content": {"image/*": {}}}, 404: {}})
