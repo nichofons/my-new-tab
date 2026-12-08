@@ -151,7 +151,7 @@ Swapping to Python has **no meaningful downside** for this project:
 | Storage | `sqlite3` (standard library) | Tasks, cache, layout and tokens |
 | Config | `config.json` validated by **pydantic** + `.env` for secrets | `.env` is git-ignored |
 | RSS | `feedparser` | Also handles YouTube channel feeds |
-| Natural-language dates | `dateparser` | For quick-adding tasks, e.g. "dentist fri 3pm" |
+| Natural-language dates | our own parser (`server/quickadd.py`) | For quick-adding tasks, e.g. "dentist fri 3pm". `dateparser` was tried and dropped: it misread too many everyday phrases |
 | Notifications (optional) | `win11toast` | Windows toast notifications for due tasks |
 | Frontend | **Svelte 5 + TypeScript**, built with **Vite** into `extension/dist/` | Small compiled bundle with no framework runtime in the page |
 | API types | `openapi-typescript` | Generates TypeScript types from FastAPI's schema |
@@ -181,9 +181,12 @@ One widget with two kinds of lists:
 
 Details:
 - Fields: title, notes, due date and time (optional), recurrence, done, priority, and list (`local` or a synced list).
-- Quick-add box with natural-language dates ("dentist fri 3pm"), via `dateparser`. New tasks go to the local
+- Quick-add box with natural-language dates ("dentist fri 3pm !1", "vitamins every day"), read by our own parser
+  in `server/quickadd.py`. New tasks go to the local
   list unless you pick a synced list, for example with a `#todoist` tag or a dropdown.
 - Views: overdue (highlighted), today, upcoming, no due date. Check off, snooze or edit inline.
+- Offline: adding, ticking and deleting are queued in browser storage and sent when the server is back.
+  Editing and snoozing need the server.
 - **Sync:** SQLite keeps a copy of synced tasks, so the page is fast and works offline. A sync adapter pushes local
   changes and pulls remote ones every few minutes. Conflicts are settled by "last edit wins", using each item's updated time.
 - Adapter interface: `list_changes(since)`, `create`, `update`, `complete`, `delete`. Each synced task records its remote ID.
@@ -311,7 +314,7 @@ my-new-tab/
 | **0. Skeleton** ✅ | git init, FastAPI server, Svelte + TS page built into the Firefox extension, offline mode, `web-ext run` working, autostart script | ½–1 day |
 | **1. Core widgets** ✅ | Clock/date, Seattle weather in °F, bookmarks from config, dark theme | 1 day |
 | **1b. Privacy mode + OBS** ✅ | Privacy levels in the widget contract, server-side redaction, SSE push, OBS WebSocket client, manual toggle, fail-safe rules. Built before the personal widgets (tasks, calendar), so each one is written with it from the start. | 1 day |
-| **2. Tasks (local)** | SQLite schema, task API, local list, quick-add with natural-language dates, overdue/today/upcoming views | 1 day |
+| **2. Tasks (local)** ✅ | SQLite schema, task API, local list, quick-add with natural-language dates, overdue/today/upcoming views, offline queue, locked while streaming | 1 day |
 | **2b. Task sync** | Sync adapter for the chosen app (Todoist or MS To Do recommended) | 1 day |
 | **3. News** | RPS, PC Gamer, Automaton and Slate feeds, cache layer, category tabs, read state | 1 day |
 | **4. Twitch** | App token, live status for the hand-picked channel list | ½ day |

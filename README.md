@@ -39,6 +39,30 @@ Secrets for later phases go in `.env`. Copy `.env.example` to get started.
 
 API docs are at http://127.0.0.1:7777/docs while the server runs.
 
+To try things without touching your real data, point the server at a scratch database:
+`$env:NEWTAB_DB = "$env:TEMP\newtab-try.db"; .venv\Scripts\python -m server`.
+
+## Tasks
+
+Type a task into the box at the top of the Tasks card and press Enter. While you type, it shows what it understood.
+
+| You type | You get |
+|---|---|
+| `dentist fri 3pm !1` | "dentist", this Friday at 3 PM, top priority (`!1` to `!3`) |
+| `call mom tonight` | today at 8 PM |
+| `pay rent the 1st every month` | the 1st of next month, repeating monthly |
+| `water plants every friday` | Fridays, weekly |
+| `renew passport` | no date |
+
+Dates: `today`, `tomorrow`, weekdays (`fri`, `next monday`), `in 3 days`, `dec 20`, `12/20`, `2027-01-04`.
+Times: `3pm`, `3:30pm`, `15:00`, `noon`, `at 5` (1 to 7 mean PM), `in 2 hours`. Repeats: `every day`,
+`every weekday`, `every week`, `every month`, `every year`, `every <weekday>`.
+
+Ticking off a repeating task creates the next one, counted from its due date. Hover a task to snooze or edit it
+(or double-click the title); deleting can be undone for a few seconds. Adding, ticking and deleting also
+work while the server is off: the changes are kept and sent when it's back. Tasks are hidden, and the task
+API is locked, while privacy mode is on.
+
 ## Streaming privacy mode (OBS)
 
 While you're live, the page hides personal information. Tasks and the calendar are hidden, the weather
