@@ -4,6 +4,7 @@
   import StatusBadge from './components/StatusBadge.svelte';
   import Bookmarks from './widgets/Bookmarks.svelte';
   import Clock from './widgets/Clock.svelte';
+  import News from './widgets/News.svelte';
   import Tasks from './widgets/Tasks.svelte';
   import Weather from './widgets/Weather.svelte';
   import { connection } from './lib/connection.svelte';
@@ -39,6 +40,12 @@
       {#if placeholders}<HiddenCard title="Bookmarks" />{/if}
     {:else}
       <Bookmarks entry={widgets?.bookmarks} />
+    {/if}
+
+    {#if widgets?.news?.hidden}
+      {#if placeholders}<HiddenCard title="News" wide />{/if}
+    {:else}
+      <News entry={widgets?.news} />
     {/if}
   </main>
 </div>

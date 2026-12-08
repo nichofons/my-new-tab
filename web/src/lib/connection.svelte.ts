@@ -14,7 +14,11 @@ import {
   type ManualMode,
   type PrivacyInfo,
   type TasksData,
+  type WidgetId,
+  type Widgets,
 } from './api';
+
+type WidgetData<K extends WidgetId> = NonNullable<Widgets[K]['data']>;
 import { stripPrivate } from './privacy';
 import { load, save } from './storage';
 
@@ -99,9 +103,14 @@ class Connection {
 
   /** Change the task list on screen (and in the snapshot) right away, e.g. with the server's reply. */
   patchTasks(fn: (current: TasksData) => TasksData): void {
-    const entry = this.data?.widgets.tasks;
+    this.patchWidget('tasks', fn);
+  }
+
+  /** Change one widget's data on screen (and in the snapshot) without asking the server. */
+  patchWidget<K extends WidgetId>(id: K, fn: (current: WidgetData<K>) => WidgetData<K>): void {
+    const entry = this.data?.widgets[id];
     if (!this.data || !entry?.data || entry.hidden) return;
-    this.data.widgets.tasks = { ...entry, data: fn($state.snapshot(entry.data) as TasksData) };
+    this.data.widgets[id] = { ...entry, data: fn($state.snapshot(entry.data) as WidgetData<K>) } as Widgets[K];
     this.#saveSnapshot();
   }
 

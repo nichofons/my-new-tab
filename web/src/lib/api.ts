@@ -76,6 +76,13 @@ async function send<T>(method: string, path: string, body?: unknown, timeoutMs =
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+export type NewsData = S['NewsData'];
+export type Story = S['Story'];
+
+export function markNewsRead(ids: string[], read = true): Promise<void> {
+  return send<void>('POST', '/api/news/read', { ids, read });
+}
+
 export const tasksApi = {
   list: () => send<TasksData>('GET', '/api/tasks'),
   parse: (text: string) => send<ParsedTask>('GET', '/api/tasks/parse?text=' + encodeURIComponent(text), undefined, 1500),
