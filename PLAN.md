@@ -90,7 +90,7 @@ When you go live, any new tab that's on stream must not show personal informatio
 **How the server knows you're streaming**
 - OBS Studio (version 28 and later) has a **built-in WebSocket server** (protocol v5, default `127.0.0.1:4455`,
   password-protected). Turn it on once in OBS under *Tools → WebSocket Server Settings*.
-- The Python server keeps a connection open to it with an asyncio client library (`simpleobsws`). On connect it asks
+- The Python server keeps a connection open to it (`server/obs.py`, a small v5 client on the `websockets` library). On connect it asks
   for the current state (`GetStreamStatus`, `GetRecordStatus`), then listens for change events
   (`StreamStateChanged`, `RecordStateChanged`). It reconnects automatically when OBS is restarted.
 - **Triggers** are configurable: streaming (default), and optionally recording or the virtual camera.
@@ -310,7 +310,7 @@ my-new-tab/
 |---|---|---|
 | **0. Skeleton** ✅ | git init, FastAPI server, Svelte + TS page built into the Firefox extension, offline mode, `web-ext run` working, autostart script | ½–1 day |
 | **1. Core widgets** ✅ | Clock/date, Seattle weather in °F, bookmarks from config, dark theme | 1 day |
-| **1b. Privacy mode + OBS** | Privacy levels in the widget contract, server-side redaction, SSE push, OBS WebSocket client, manual toggle, fail-safe rules. Built before the personal widgets (tasks, calendar), so each one is written with it from the start. | 1 day |
+| **1b. Privacy mode + OBS** ✅ | Privacy levels in the widget contract, server-side redaction, SSE push, OBS WebSocket client, manual toggle, fail-safe rules. Built before the personal widgets (tasks, calendar), so each one is written with it from the start. | 1 day |
 | **2. Tasks (local)** | SQLite schema, task API, local list, quick-add with natural-language dates, overdue/today/upcoming views | 1 day |
 | **2b. Task sync** | Sync adapter for the chosen app (Todoist or MS To Do recommended) | 1 day |
 | **3. News** | RPS, PC Gamer, Automaton and Slate feeds, cache layer, category tabs, read state | 1 day |

@@ -32,12 +32,33 @@ Secrets for later phases go in `.env`. Copy `.env.example` to get started.
 | Run the server | `.venv\Scripts\python -m server` (add `--reload` to restart on code changes; on Windows it sometimes hangs mid-reload, so restart it by hand) |
 | Try the extension in a temporary Firefox profile, rebuilding on change | `npm run dev` |
 | Work on the page in a normal browser tab (http://localhost:5199) | `npx vite` |
-| Regenerate TypeScript types after changing a widget's Python model (server must be running) | `npm run gen:types` |
+| Regenerate TypeScript types after changing a widget's Python model | `npm run gen:types` |
 | Tests | `.venv\Scripts\python -m pytest` and `npm test` |
 | Type-check the page | `npm run check` |
 | Lint the extension | `npm run ext:lint` |
 
 API docs are at http://127.0.0.1:7777/docs while the server runs.
+
+## Streaming privacy mode (OBS)
+
+While you're live, the page hides personal information. Tasks and the calendar are hidden, the weather
+drops the city name, and only bookmark groups marked `"safeOnStream": true` stay visible. The server
+leaves that data out of its responses, so it never reaches the page.
+
+To connect OBS (once):
+
+1. In OBS, open **Tools → WebSocket Server Settings** and tick **Enable WebSocket server**. The default port is 4455.
+2. Click **Show Connect Info** and copy the server password.
+3. Put it in `.env` as `OBS_WEBSOCKET_PASSWORD=...`, then restart the server.
+
+Hover the shield button at the top right of the page to see OBS's connection status. Privacy mode turns
+on as soon as a stream starts. Under `privacy` in `config.json` you can also make recording or the
+virtual camera turn it on, and change each widget's level (`public`, `redact` or `hide`).
+
+- **Manual override:** click the shield, or press Alt+Shift+P once the page has focus. The cycle is
+  forced on → back to automatic → forced off. Starting a new stream cancels a forced off.
+- **Failing safe:** if OBS disconnects mid-stream or the server restarts, privacy mode stays on until OBS
+  confirms the stream has stopped. If OBS crashed during a stream, use the shield to turn it off.
 
 ## Start the server at login
 
@@ -67,5 +88,6 @@ Bump `version` in `extension/manifest.json` before each new signed build.
 
 1. `server/widgets/<name>.py`: a `Widget` subclass with `id`, `ttl`, `model` and `async fetch()`.
    Copy `bookmarks.py` as a template, and register the new widget in `server/widgets/__init__.py`.
-2. `npm run gen:types` (with the server running).
+   Set `privacy` to `"public"`, `"redact"` (and write `redact()`) or `"hide"` (the default) for streaming.
+2. `npm run gen:types`.
 3. `web/src/widgets/<Name>.svelte`: renders `entry.data`, typed as `Widgets['<name>']`. Then place it in `App.svelte`.
