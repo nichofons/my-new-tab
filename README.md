@@ -190,8 +190,8 @@ YouTube's expensive search. Handles are looked up once and remembered for a week
 
 ## Anki
 
-The Anki card shows the cards due today in Anki's colors (blue new, red learning, green review), the count per
-deck and how many you've reviewed today. It reads them from Anki desktop through the
+The Anki card shows the cards due today in Anki's colors (blue new, red learning, green review) and how many
+you've reviewed today; click it to open AnkiWeb. It reads them from Anki desktop through the
 [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on, so Anki has to be running:
 
 1. In Anki, *Tools → Add-ons → Get Add-ons…* and enter code `2055492159`. Restart Anki.
@@ -200,12 +200,11 @@ deck and how many you've reviewed today. It reads them from Anki desktop through
 
 Counts are read every 2 minutes. Every 20 minutes (`pollMinutes`) it first syncs Anki with AnkiWeb, so reviews
 from your phone count. It never syncs while a review card is open in Anki, since that would pull you out of the
-review; the card says when a sync is waiting. **Sync now** syncs straight away, and clicking a deck opens it in
-Anki. No AnkiWeb password is stored here; Anki handles the sign-in.
+review. A failed sync shows as a warning on the card. No AnkiWeb password is stored here; Anki handles the sign-in.
 
 Under **Settings → Anki** you can turn syncing off, change how often it syncs, and pick which decks count. "All
 decks" counts the top-level decks, which already include their subdecks. If Anki is closed, the card keeps showing
-the last counts. In privacy mode it shows the totals only, without deck names.
+the last counts.
 
 ## Streaming privacy mode (OBS)
 
