@@ -40,11 +40,13 @@ export function openEvents(
   onPrivacy: (info: PrivacyInfo) => void,
   onTasks: () => void,
   onConfig: () => void = () => {},
+  onLayout: () => void = () => {},
 ): EventSource {
   const es = new EventSource(SERVER + '/api/events');
   es.addEventListener('privacy', (e) => onPrivacy(JSON.parse((e as MessageEvent).data)));
   es.addEventListener('tasks', () => onTasks()); // carries no data: fetch the list
   es.addEventListener('config', () => onConfig()); // settings saved: reload everything
+  es.addEventListener('layout', () => onLayout()); // cards rearranged in another tab
   return es;
 }
 
@@ -111,4 +113,12 @@ export const ankiApi = {
   sync: () => send<void>('POST', '/api/anki/sync', undefined, 100_000),
   open: (deckId: number) => send<void>('POST', '/api/anki/open', { deckId }, 5000),
   decks: () => send<string[]>('GET', '/api/anki/decks', undefined, 5000),
+};
+
+export type BookmarkGroup = S['Group'];
+export type LayoutItem = S['LayoutItem'];
+
+export const layoutApi = {
+  save: (cols: number, items: LayoutItem[]) => send<void>('PUT', `/api/layout/${cols}`, { items }),
+  reset: (cols: number) => send<void>('DELETE', `/api/layout/${cols}`),
 };

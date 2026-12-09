@@ -11,6 +11,7 @@ import {
   setPrivacyMode,
   tasksApi,
   type Bootstrap,
+  type LayoutItem,
   type ManualMode,
   type PrivacyInfo,
   type TasksData,
@@ -57,6 +58,7 @@ class Connection {
     this.#events = openEvents(
       (info) => this.#onPrivacy(info),
       () => this.refreshTasks(),
+      () => this.refresh(),
       () => this.refresh(),
     );
     await this.refresh();
@@ -112,6 +114,16 @@ class Connection {
     const entry = this.data?.widgets[id];
     if (!this.data || !entry?.data || entry.hidden) return;
     this.data.widgets[id] = { ...entry, data: fn($state.snapshot(entry.data) as WidgetData<K>) } as Widgets[K];
+    this.#saveSnapshot();
+  }
+
+  /** Show a new card layout for `cols` columns right away (null: back to automatic). Saving is the caller's job. */
+  patchLayout(cols: number, items: LayoutItem[] | null): void {
+    if (!this.data) return;
+    const layout = { ...this.data.layout };
+    if (items) layout[String(cols)] = items;
+    else delete layout[String(cols)];
+    this.data = { ...this.data, layout };
     this.#saveSnapshot();
   }
 

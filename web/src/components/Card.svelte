@@ -7,18 +7,16 @@
     title,
     updatedAt = null,
     error = null,
-    wide = false,
     children,
   }: {
     title: string;
     updatedAt?: number | null;
     error?: string | null;
-    wide?: boolean;
     children: Snippet;
   } = $props();
 </script>
 
-<section class="card" class:wide>
+<section class="card">
   <h2>{title}</h2>
   {@render children()}
   {#if error}
@@ -27,16 +25,6 @@
 </section>
 
 <style>
-  .wide {
-    grid-column: span 2;
-  }
-
-  @media (max-width: 760px) {
-    .wide {
-      grid-column: auto;
-    }
-  }
-
   .stale {
     margin: 12px 0 0;
     font-size: 0.75rem;

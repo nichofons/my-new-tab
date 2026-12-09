@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, create_model
 
 from . import __version__
+from . import layout as layouts_store
+from .layout import Layouts
 from .cache import WidgetCache
 from .config import PORT, PrivacyLevel, load_config, obs_password
 from .db import connect
@@ -22,6 +24,7 @@ from .favicons import Favicons, domain_of
 from .obs import start_watcher, stop_watcher
 from .privacy import ManualMode, PrivacyInfo, PrivacyState
 from .routes_anki import router as anki_router
+from .routes_layout import router as layout_router
 from .routes_news import router as news_router
 from .routes_settings import router as settings_router
 from .routes_tasks import router as tasks_router
@@ -69,6 +72,7 @@ class Bootstrap(BaseModel):
     server: ServerInfo
     privacy: PrivacyInfo
     widgets: WidgetEntries  # type: ignore[valid-type]
+    layout: Layouts = {}  # saved card arrangements, by column count
 
 
 class ManualRequest(BaseModel):
@@ -115,6 +119,7 @@ app.include_router(news_router)
 app.include_router(twitch_router)
 app.include_router(youtube_router)
 app.include_router(anki_router)
+app.include_router(layout_router)
 app.include_router(settings_router)
 
 
@@ -149,12 +154,16 @@ async def bootstrap(request: Request) -> Bootstrap:
     cache: WidgetCache = request.app.state.cache
     state: PrivacyState = request.app.state.privacy
     entries = await asyncio.gather(*(cache.get(w) for w in WIDGETS.values()))
+    shown = {w.id: apply_privacy(w, e, state) for w, e in zip(WIDGETS.values(), entries)}
+    groups = None
+    if state.active:  # only name the bookmark groups the page is allowed to show
+        marks = shown["bookmarks"]
+        groups = {g["name"] for g in marks.data["groups"]} if marks.data and not marks.hidden else set()
     return Bootstrap(
         server=ServerInfo(version=__version__, time=time.time()),
         privacy=state.info(),
-        widgets=WidgetEntries(**{
-            w.id: apply_privacy(w, e, state) for w, e in zip(WIDGETS.values(), entries)
-        }),
+        widgets=WidgetEntries(**shown),
+        layout=layouts_store.visible(layouts_store.load(cache.ctx.db), groups),
     )
 
 
@@ -179,6 +188,7 @@ async def events(request: Request) -> StreamingResponse:
     `privacy`: the full privacy state, on connect and whenever it changes.
     `tasks`: tasks changed in some tab; carries no task data, the page refetches.
     `config`: settings were saved and widgets refetched; the page reloads its data.
+    `layout`: the card layout was saved in some tab; the page reloads it.
     """
     state: PrivacyState = request.app.state.privacy
     bus: EventBus = request.app.state.bus

@@ -44,7 +44,7 @@
   const failing = $derived(entry?.data?.failing ?? []);
 </script>
 
-<Card title="News" wide updatedAt={entry?.updatedAt} error={entry?.error}>
+<Card title="News" updatedAt={entry?.updatedAt} error={entry?.error}>
   {#if tabs.length > 1}
     <div class="bar">
       <div class="tabs" role="tablist">

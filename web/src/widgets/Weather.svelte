@@ -16,7 +16,7 @@
   const pct = (t: number) => ((t - weekLow) / Math.max(1, weekHigh - weekLow)) * 100;
 </script>
 
-<Card title={w?.location ? `Weather · ${w.location}` : 'Weather'} updatedAt={entry?.updatedAt} error={entry?.error} wide>
+<Card title={w?.location ? `Weather · ${w.location}` : 'Weather'} updatedAt={entry?.updatedAt} error={entry?.error}>
   {#if w && today}
     <div class="now">
       <WeatherIcon icon={w.current.icon} isDay={w.current.isDay} size={64} />

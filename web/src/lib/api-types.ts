@@ -271,6 +271,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/layout/{cols}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Layout
+         * @description Save the arrangement for one column count, top to bottom.
+         */
+        put: operations["put_layout_api_layout__cols__put"];
+        post?: never;
+        /**
+         * Reset Layout
+         * @description Forget one column count's arrangement: cards go back to filling the shortest column.
+         */
+        delete: operations["reset_layout_api_layout__cols__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -420,6 +444,7 @@ export interface paths {
          *     `privacy`: the full privacy state, on connect and whenever it changes.
          *     `tasks`: tasks changed in some tab; carries no task data, the page refetches.
          *     `config`: settings were saved and widgets refetched; the page reloads its data.
+         *     `layout`: the card layout was saved in some tab; the page reloads it.
          */
         get: operations["events_api_events_get"];
         put?: never;
@@ -605,6 +630,13 @@ export interface components {
             server: components["schemas"]["ServerInfo"];
             privacy: components["schemas"]["PrivacyInfo"];
             widgets: components["schemas"]["WidgetEntries"];
+            /**
+             * Layout
+             * @default {}
+             */
+            layout: {
+                [key: string]: components["schemas"]["LayoutItem"][];
+            };
         };
         /** CompleteRequest */
         CompleteRequest: {
@@ -727,6 +759,23 @@ export interface components {
             icon: string;
             /** Isday */
             isDay: boolean;
+        };
+        /** LayoutItem */
+        LayoutItem: {
+            /** Id */
+            id: string;
+            /** Col */
+            col?: number | null;
+            /**
+             * Span
+             * @default 1
+             */
+            span: number;
+        };
+        /** LayoutUpdate */
+        LayoutUpdate: {
+            /** Items */
+            items: components["schemas"]["LayoutItem"][];
         };
         /** ManualRequest */
         ManualRequest: {
@@ -1960,6 +2009,68 @@ export interface operations {
                 "application/json": components["schemas"]["OpenDeck"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_layout_api_layout__cols__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cols: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_layout_api_layout__cols__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cols: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

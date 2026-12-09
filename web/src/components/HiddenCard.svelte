@@ -2,10 +2,10 @@
   // Neutral stand-in for a widget withheld in privacy mode. Deliberately says nothing about the content.
   import Card from './Card.svelte';
 
-  let { title, wide = false }: { title: string; wide?: boolean } = $props();
+  let { title }: { title: string } = $props();
 </script>
 
-<Card {title} {wide}>
+<Card {title}>
   <p class="hidden">Hidden while streaming</p>
 </Card>
 

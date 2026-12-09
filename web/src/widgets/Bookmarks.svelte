@@ -1,15 +1,16 @@
 <script lang="ts">
+  // One bookmark group as a card, or the "no bookmarks" card when there's no group. Each group is its own card
+  // in the layout.
   import Card from '../components/Card.svelte';
-  import { SERVER, type Widgets } from '../lib/api';
+  import { SERVER, type BookmarkGroup } from '../lib/api';
 
-  let { entry }: { entry: Widgets['bookmarks'] | undefined } = $props();
-  const groups = $derived(entry?.data?.groups ?? []);
+  let { group }: { group: BookmarkGroup | undefined } = $props();
 
   // Icons that failed to load fall back to a letter tile.
   let broken = $state<Record<string, boolean>>({});
 </script>
 
-{#each groups as group (group.name)}
+{#if group}
   <Card title={group.name}>
     <ul>
       {#each group.tiles as tile (tile.url)}
@@ -36,9 +37,9 @@
   </Card>
 {:else}
   <Card title="Bookmarks">
-    <p class="empty">No bookmarks yet. Add some to config.json.</p>
+    <p class="empty">No bookmarks yet. Add some in <a class="inline" href="./settings.html#bookmarks">Settings</a>.</p>
   </Card>
-{/each}
+{/if}
 
 <style>
   ul {
@@ -102,5 +103,11 @@
   .empty {
     margin: 0;
     color: var(--text-muted);
+  }
+
+  .empty a {
+    display: inline;
+    padding: 0;
+    color: var(--accent);
   }
 </style>
