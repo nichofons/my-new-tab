@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .anki import AnkiWidget
 from .base import Widget
 from .bookmarks import BookmarksWidget
 from .news import NewsWidget
@@ -12,4 +13,4 @@ from .youtube import YouTubeWidget
 
 
 def all_widgets() -> list[Widget]:
-    return [WeatherWidget(), TasksWidget(), BookmarksWidget(), NewsWidget(), TwitchWidget(), YouTubeWidget()]
+    return [WeatherWidget(), TasksWidget(), BookmarksWidget(), NewsWidget(), TwitchWidget(), YouTubeWidget(), AnkiWidget()]

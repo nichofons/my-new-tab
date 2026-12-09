@@ -33,7 +33,7 @@ def test_save_config_writes_file_and_applies(client):
     assert r.status_code == 200 and r.json()["file"] == "config.json"
     saved = json.loads(config.OWN_CONFIG.read_text(encoding="utf-8"))
     assert saved["weather"]["name"] == "Tokyo"
-    assert saved["anki"]["url"] == "http://127.0.0.1:8765"  # sections not modelled yet are kept
+    assert saved["anki"]["url"] == "http://127.0.0.1:8765"
     # The running server uses it at once: bookmarks come from the new config.
     data = client.get("/api/widgets/bookmarks?refresh=true", headers=EXT).json()["data"]
     assert data["groups"][0]["tiles"][0]["name"] == "X"

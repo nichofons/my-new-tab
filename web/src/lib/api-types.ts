@@ -211,6 +211,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/anki/decks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decks
+         * @description Every deck name in Anki, for picking decks in settings.
+         */
+        get: operations["decks_api_anki_decks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anki/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync
+         * @description Sync Anki with AnkiWeb now (unless you're mid-review) and refresh the counts. Read them from /api/widgets/anki.
+         */
+        post: operations["sync_api_anki_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anki/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Deck
+         * @description Show one of the decks on the card in Anki desktop.
+         */
+        post: operations["open_deck_api_anki_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -414,6 +474,105 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnkiConfig */
+        AnkiConfig: {
+            /**
+             * Source
+             * @default ankiconnect
+             * @constant
+             */
+            source: "ankiconnect";
+            /**
+             * Url
+             * @default http://127.0.0.1:8765
+             */
+            url: string;
+            /**
+             * Syncbeforeread
+             * @default true
+             */
+            syncBeforeRead: boolean;
+            /**
+             * Pollminutes
+             * @default 20
+             */
+            pollMinutes: number;
+            /**
+             * Decks
+             * @default all
+             */
+            decks: "all" | string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** AnkiData */
+        AnkiData: {
+            /** Decks */
+            decks: components["schemas"]["AnkiDeck"][];
+            /**
+             * New
+             * @default 0
+             */
+            new: number;
+            /**
+             * Learn
+             * @default 0
+             */
+            learn: number;
+            /**
+             * Review
+             * @default 0
+             */
+            review: number;
+            /**
+             * Due
+             * @default 0
+             */
+            due: number;
+            /** Reviewedtoday */
+            reviewedToday?: number | null;
+            /** Syncedat */
+            syncedAt?: string | null;
+            /** Syncerror */
+            syncError?: string | null;
+            /**
+             * Syncwaiting
+             * @default false
+             */
+            syncWaiting: boolean;
+            /**
+             * Unknown
+             * @default []
+             */
+            unknown: string[];
+        };
+        /** AnkiDeck */
+        AnkiDeck: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * New
+             * @default 0
+             */
+            new: number;
+            /**
+             * Learn
+             * @default 0
+             */
+            learn: number;
+            /**
+             * Review
+             * @default 0
+             */
+            review: number;
+            /**
+             * Due
+             * @default 0
+             */
+            due: number;
+        };
         /** Bookmark */
         Bookmark: {
             /** Name */
@@ -482,7 +641,7 @@ export interface components {
             twitch?: components["schemas"]["TwitchConfig"];
             youtube?: components["schemas"]["YouTubeConfig"];
             tasks?: components["schemas"]["_Section"];
-            anki?: components["schemas"]["_Section"];
+            anki?: components["schemas"]["AnkiConfig"];
             privacy?: components["schemas"]["PrivacyConfig"];
         } & {
             [key: string]: unknown;
@@ -670,6 +829,11 @@ export interface components {
             virtualcam?: boolean | null;
             /** Error */
             error?: string | null;
+        };
+        /** OpenDeck */
+        OpenDeck: {
+            /** Deckid */
+            deckId: number;
         };
         /** ParsedTask */
         ParsedTask: {
@@ -1069,11 +1233,31 @@ export interface components {
             news: components["schemas"]["WidgetEntry_NewsData_"];
             twitch: components["schemas"]["WidgetEntry_TwitchData_"];
             youtube: components["schemas"]["WidgetEntry_YouTubeData_"];
+            anki: components["schemas"]["WidgetEntry_AnkiData_"];
         };
         /** WidgetEntry */
         WidgetEntry: {
             /** Data */
             data?: unknown | null;
+            /** Updatedat */
+            updatedAt?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
+        /** WidgetEntry[AnkiData] */
+        WidgetEntry_AnkiData_: {
+            data?: components["schemas"]["AnkiData"] | null;
             /** Updatedat */
             updatedAt?: number | null;
             /** Error */
@@ -1714,6 +1898,75 @@ export interface operations {
                     "application/json": unknown;
                     "image/*": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decks_api_anki_decks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    sync_api_anki_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    open_deck_api_anki_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenDeck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

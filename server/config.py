@@ -6,7 +6,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Literal, Optional, Union
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv, set_key
@@ -93,6 +93,22 @@ class YouTubeConfig(_Section):
     shorts: bool = False  # include Shorts in new uploads
 
 
+class AnkiConfig(_Section):
+    source: Literal["ankiconnect"] = "ankiconnect"
+    url: str = "http://127.0.0.1:8765"  # where the AnkiConnect add-on listens
+    syncBeforeRead: bool = True  # sync Anki with AnkiWeb first, so reviews done on your phone count
+    pollMinutes: int = Field(default=20, ge=5, le=24 * 60)  # how often to sync with AnkiWeb
+    decks: Union[Literal["all"], list[str]] = "all"  # "all" top-level decks, or a list of deck names
+
+    @field_validator("url")
+    @classmethod
+    def _http_url(cls, v: str) -> str:
+        v = v.strip().rstrip("/")
+        if not re.match(r"^https?://[^/\s]+$", v):
+            raise ValueError("should look like http://127.0.0.1:8765")
+        return v
+
+
 PrivacyLevel = Literal["public", "redact", "hide"]
 ObsTrigger = Literal["streaming", "recording", "virtualcam"]
 
@@ -124,7 +140,7 @@ class Config(_Section):
     twitch: TwitchConfig = Field(default_factory=TwitchConfig)
     youtube: YouTubeConfig = Field(default_factory=YouTubeConfig)
     tasks: _Section = Field(default_factory=_Section)
-    anki: _Section = Field(default_factory=_Section)
+    anki: AnkiConfig = Field(default_factory=AnkiConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
 
     _zone = field_validator("timezone")(_check_zone)
@@ -163,6 +179,9 @@ SECRETS: list[Secret] = [
     Secret(key="YOUTUBE_API_KEY", label="API key", group="YouTube",
            help="YouTube Data API v3 key from Google Cloud Console. Without it, only new uploads show (no live or upcoming).",
            url="https://console.cloud.google.com/apis/credentials"),
+    Secret(key="ANKICONNECT_API_KEY", label="AnkiConnect key", group="Anki",
+           help="Only if you set an apiKey in AnkiConnect's config (Tools → Add-ons → AnkiConnect → Config). "
+                "Usually left empty."),
     Secret(key="TODOIST_API_TOKEN", label="API token", group="Todoist",
            help="Todoist → Settings → Integrations → Developer (used once task sync is built).",
            url="https://app.todoist.com/app/settings/integrations/developer"),

@@ -1,0 +1,166 @@
+import json
+
+import httpx
+import pytest
+
+from server.app import WIDGETS
+from server.widgets.anki import pick_decks
+
+from conftest import EXT
+
+URL = "http://127.0.0.1:8765"
+DECKS = {"Default": 1, "Japanese": 10, "Japanese::Kanji": 11, "Spanish": 20}
+STATS = {
+    "10": {"deck_id": 10, "name": "Japanese", "new_count": 5, "learn_count": 2, "review_count": 40},
+    "11": {"deck_id": 11, "name": "Japanese::Kanji", "new_count": 1, "learn_count": 0, "review_count": 9},
+    "20": {"deck_id": 20, "name": "Spanish", "new_count": 0, "learn_count": 1, "review_count": 3},
+}
+
+
+class FakeAnki:
+    """AnkiConnect as far as the widget uses it."""
+
+    def __init__(self):
+        self.calls: list[dict] = []
+        self.reviewing = False
+        self.sync_error = None
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        self.calls.append(body)
+        action, params = body["action"], body.get("params", {})
+        result, error = None, None
+        if action == "deckNames":
+            result = list(DECKS)
+        elif action == "deckNamesAndIds":
+            result = DECKS
+        elif action == "getDeckStats":
+            result = {k: v for k, v in STATS.items() if v["name"] in params["decks"]}
+        elif action == "getNumCardsReviewedToday":
+            result = 17
+        elif action == "guiCurrentCard":
+            if self.reviewing:
+                result = {"cardId": 1}
+            else:
+                error = "Gui review is not currently active."
+        elif action == "sync":
+            error = self.sync_error
+        elif action == "guiDeckOverview":
+            result = True
+        else:
+            error = "unsupported action"
+        return httpx.Response(200, json={"result": result, "error": error})
+
+    def actions(self) -> list[str]:
+        return [c["action"] for c in self.calls]
+
+
+@pytest.fixture
+def anki(client):
+    w = WIDGETS["anki"]
+    w._last_sync, w._synced_at, w._sync_error, w.force_sync, w._waiting = 0.0, None, None, False, False
+    fake = FakeAnki()
+    client.mock.post(URL).mock(side_effect=fake)
+    return fake
+
+
+def get(client):
+    r = client.get("/api/widgets/anki?refresh=true", headers=EXT)
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_pick_decks():
+    names = list(DECKS)
+    assert pick_decks(names, "all") == (["Default", "Japanese", "Spanish"], [])
+    assert pick_decks(names, ["spanish", "Japanese::Kanji", "Nope"]) == (["Spanish", "Japanese::Kanji"], ["Nope"])
+    # A subdeck is already counted in its parent.
+    assert pick_decks(names, ["Japanese::Kanji", "Japanese"]) == (["Japanese"], [])
+
+
+def test_counts_per_top_level_deck(client, anki):
+    body = get(client)
+    assert body["error"] is None
+    data = body["data"]
+    assert [d["name"] for d in data["decks"]] == ["Japanese", "Spanish"]  # empty Default left out by Anki
+    assert data["decks"][0] == {"id": 10, "name": "Japanese", "new": 5, "learn": 2, "review": 40, "due": 47}
+    assert (data["new"], data["learn"], data["review"], data["due"]) == (5, 3, 43, 51)
+    assert data["reviewedToday"] == 17
+    assert data["syncedAt"] is not None and data["syncError"] is None
+    assert anki.actions()[:2] == ["guiCurrentCard", "sync"]  # synced first, so phone reviews count
+
+
+def test_sync_only_every_poll_minutes(client, anki):
+    get(client)
+    get(client)
+    assert anki.actions().count("sync") == 1
+
+
+def test_no_sync_while_reviewing(client, anki):
+    anki.reviewing = True
+    data = get(client)["data"]
+    assert "sync" not in anki.actions()
+    assert data["due"] == 51 and data["syncedAt"] is None and data["syncWaiting"] is True
+    anki.reviewing = False
+    data = get(client)["data"]  # done reviewing: the sync it skipped happens now
+    assert data["syncWaiting"] is False and data["syncedAt"] is not None
+    assert anki.actions().count("sync") == 1
+
+
+def test_sync_turned_off(client, anki):
+    client.app.state.config.anki.syncBeforeRead = False
+    get(client)
+    assert "sync" not in anki.actions()
+
+
+def test_sync_error_still_shows_counts(client, anki):
+    anki.sync_error = "auth failed"
+    data = get(client)["data"]
+    assert data["syncError"] == "auth failed" and data["due"] == 51
+
+
+def test_anki_closed_is_an_error(client):
+    client.mock.post(URL).mock(side_effect=httpx.ConnectError("refused"))
+    body = get(client)
+    assert body["data"] is None
+    assert "isn't running" in body["error"]
+
+
+def test_chosen_decks_and_unknown_names(client, anki):
+    client.app.state.config.anki.decks = ["Japanese::Kanji", "French"]
+    data = get(client)["data"]
+    assert [d["name"] for d in data["decks"]] == ["Japanese::Kanji"]
+    assert data["due"] == 10 and data["unknown"] == ["French"]
+
+
+def test_api_key_is_sent(client, anki, monkeypatch):
+    monkeypatch.setenv("ANKICONNECT_API_KEY", "k123")
+    get(client)
+    assert all(c.get("key") == "k123" for c in anki.calls)
+
+
+def test_redacted_in_privacy_mode(client, anki):
+    get(client)
+    client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
+    entry = client.get("/api/widgets/anki", headers=EXT).json()
+    assert entry["hidden"] is False and entry["data"]["decks"] == [] and entry["data"]["due"] == 51
+
+
+def test_sync_now_and_open_deck(client, anki):
+    get(client)
+    assert client.post("/api/anki/sync", headers=EXT).status_code == 204
+    assert anki.actions().count("sync") == 2  # the button syncs even inside pollMinutes
+
+    assert client.post("/api/anki/open", json={"deckId": 20}, headers=EXT).status_code == 204
+    assert anki.calls[-1] == {"action": "guiDeckOverview", "version": 6, "params": {"name": "Spanish"}}
+    assert client.post("/api/anki/open", json={"deckId": 999}, headers=EXT).status_code == 404
+
+
+def test_deck_names_for_settings(client, anki):
+    assert client.get("/api/anki/decks", headers=EXT).json() == ["Default", "Japanese", "Japanese::Kanji", "Spanish"]
+
+
+def test_deck_names_when_anki_is_closed(client):
+    client.mock.post(URL).mock(side_effect=httpx.ConnectError("refused"))
+    r = client.get("/api/anki/decks", headers=EXT)
+    assert r.status_code == 502 and "isn't running" in r.json()["detail"]

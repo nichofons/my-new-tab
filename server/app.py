@@ -21,6 +21,7 @@ from .events import EventBus
 from .favicons import Favicons, domain_of
 from .obs import start_watcher, stop_watcher
 from .privacy import ManualMode, PrivacyInfo, PrivacyState
+from .routes_anki import router as anki_router
 from .routes_news import router as news_router
 from .routes_settings import router as settings_router
 from .routes_tasks import router as tasks_router
@@ -113,6 +114,7 @@ app.include_router(tasks_router)
 app.include_router(news_router)
 app.include_router(twitch_router)
 app.include_router(youtube_router)
+app.include_router(anki_router)
 app.include_router(settings_router)
 
 
