@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "My New Tab",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Personal new-tab dashboard, fed by a server running on this computer.",
   "browser_specific_settings": {
     "gecko": {
