@@ -159,7 +159,7 @@ The server needs a Twitch app to ask who's live, but no Twitch login:
 3. Paste the Client ID and the secret under **Settings → Secrets** (the gear on the new tab). They're saved in
    `.env` as `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` and used right away.
 
-Live status is checked every 2 minutes. The card shows only who's live, as profile pictures in a thin green
+Live status is checked every 2 minutes. The card shows only who's live, as profile pictures in a thin Twitch-purple
 ring; hover one for the game, viewers, uptime and title, and click to open the channel. When nobody is live the
 card leaves the page. Names that aren't Twitch channels are listed in the card.
 

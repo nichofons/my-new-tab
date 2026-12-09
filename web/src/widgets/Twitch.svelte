@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Twitch: whichever of your channels are live, as profile pictures in a green ring (hover for the stream).
+  // Twitch: whichever of your channels are live, as profile pictures in a Twitch-purple ring (hover for the stream).
   // The page only shows this card while someone is live (or while Twitch still needs setting up).
   import Card from '../components/Card.svelte';
   import { SERVER, type Widgets } from '../lib/api';
@@ -63,10 +63,10 @@
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    /* a thin, muted green ring: live */
+    /* a thin ring in Twitch purple: live */
     box-shadow:
       0 0 0 1.5px var(--surface),
-      0 0 0 3px color-mix(in srgb, #2ecc71 55%, var(--surface));
+      0 0 0 3px #9146ff;
     transition: transform 0.12s;
   }
 
