@@ -14,9 +14,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
-OWN_CONFIG = ROOT / "config.json"  # yours, git-ignored; written by the settings page
+# NEWTAB_CONFIG_DIR puts config.json and .env somewhere else, e.g. a scratch folder for trying things out.
+_CONFIG_DIR = Path(os.environ["NEWTAB_CONFIG_DIR"]) if os.environ.get("NEWTAB_CONFIG_DIR") else ROOT
+OWN_CONFIG = _CONFIG_DIR / "config.json"  # yours, git-ignored; written by the settings page
 EXAMPLE_CONFIG = ROOT / "config.example.json"
-ENV_FILE = ROOT / ".env"  # secrets, git-ignored
+ENV_FILE = _CONFIG_DIR / ".env"  # secrets, git-ignored
 ENV_EXAMPLE = ROOT / ".env.example"
 
 HOST = "127.0.0.1"

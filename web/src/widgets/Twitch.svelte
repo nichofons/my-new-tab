@@ -28,8 +28,8 @@
   {:else if data.setupNeeded}
     <p class="empty">
       To see who's live, register a free app at
-      <a class="inline" href="https://dev.twitch.tv/console/apps">dev.twitch.tv</a>, put its
-      <code>TWITCH_CLIENT_ID</code> and <code>TWITCH_CLIENT_SECRET</code> in <code>.env</code>, then restart the server.
+      <a class="inline" href="https://dev.twitch.tv/console/apps">dev.twitch.tv</a> and add its client ID and secret in
+      <a class="inline" href="./settings.html#secrets">Settings</a>.
     </p>
   {:else if !data.channels.length}
     <p class="empty">No channels. Add login names under "twitch" → "channels" in config.json.</p>
@@ -243,11 +243,6 @@
 
   .inline {
     color: var(--accent);
-  }
-
-  code {
-    font-size: 0.8rem;
-    color: var(--text);
   }
 
   .warn {

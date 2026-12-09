@@ -57,6 +57,7 @@ class Connection {
     this.#events = openEvents(
       (info) => this.#onPrivacy(info),
       () => this.refreshTasks(),
+      () => this.refresh(),
     );
     await this.refresh();
   }

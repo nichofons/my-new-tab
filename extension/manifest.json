@@ -12,6 +12,7 @@
   },
   "icons": { "64": "icons/icon.svg" },
   "chrome_url_overrides": { "newtab": "dist/index.html" },
+  "options_ui": { "page": "dist/settings.html", "open_in_tab": true },
   "permissions": ["storage", "http://127.0.0.1:7777/*"],
   "content_security_policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: http://127.0.0.1:7777; connect-src http://127.0.0.1:7777; object-src 'none'"
 }

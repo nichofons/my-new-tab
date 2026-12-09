@@ -41,6 +41,22 @@ API docs are at http://127.0.0.1:7777/docs while the server runs.
 
 To try things without touching your real data, point the server at a scratch database:
 `$env:NEWTAB_DB = "$env:TEMP\newtab-try.db"; .venv\Scripts\python -m server`.
+`$env:NEWTAB_CONFIG_DIR` does the same for `config.json` and `.env`, so saving settings doesn't touch your own.
+
+## Settings
+
+The gear in the new tab's header (or Firefox's Add-ons page → My New Tab → Options) opens the settings page:
+
+- **Secrets**: API keys and passwords (Twitch, OBS, YouTube, Todoist), saved in `.env`. The page only shows
+  whether each one is set; values are never read back.
+- **Everything else** in `config.json`: time zone, weather location (with a place search), bookmarks, news
+  feeds, Twitch and YouTube channels, and privacy mode. Saving checks it first and says what's wrong if anything
+  is. Sections without a form yet (tasks, Anki) can be edited as JSON under Advanced.
+
+Changes apply at once, with no restart, and open new tabs reload by themselves. The first save creates
+`config.json` from the example. Settings are hidden while privacy mode is on.
+
+Editing `config.json` or `.env` by hand still works; restart the server afterwards.
 
 ## Tasks
 
@@ -95,7 +111,8 @@ The server needs a Twitch app to ask who's live, but no Twitch login:
    category. Nothing uses it today; it's this server's own port, so a Twitch login could be added later without
    changing the app.
 2. Make a new client secret.
-3. Put the Client ID and the secret in `.env` as `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, then restart the server.
+3. Paste the Client ID and the secret under **Settings → Secrets** (the gear on the new tab). They're saved in
+   `.env` as `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` and used right away.
 
 Live status is checked every 2 minutes. Live channels show a preview frame, title, game, viewers and
 uptime; offline ones are small chips underneath. Names that aren't Twitch channels are listed in the card.

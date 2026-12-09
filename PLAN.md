@@ -324,7 +324,7 @@ my-new-tab/
 | **4. Twitch** ✅ | App token, live status for the hand-picked channel list | ½ day |
 | **5. YouTube** | Handle → ID lookup, RSS + `videos.list` live detection, live/upcoming/new sections | 1 day |
 | **6. Anki** | AnkiConnect setup, due-count widget with per-deck breakdown | ½ day |
-| **7. Polish** | Drag/resize layout, settings UI (edit config in-page), keyboard shortcuts, signed release build | 1–2 days |
+| **7. Polish** | Drag/resize layout, ~~settings UI (edit config in-page)~~ (done early: settings page with secrets), keyboard shortcuts, signed release build | 1–2 days |
 | **8. Extras** | Pick from the §4.9 backlog | ongoing |
 
 Each phase ends usable: after Phase 1 it's already a working new tab.

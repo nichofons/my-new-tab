@@ -36,10 +36,15 @@ export async function setPrivacyMode(mode: ManualMode): Promise<PrivacyInfo> {
 }
 
 /** Live updates pushed by the server (Server-Sent Events). The browser reconnects by itself. */
-export function openEvents(onPrivacy: (info: PrivacyInfo) => void, onTasks: () => void): EventSource {
+export function openEvents(
+  onPrivacy: (info: PrivacyInfo) => void,
+  onTasks: () => void,
+  onConfig: () => void = () => {},
+): EventSource {
   const es = new EventSource(SERVER + '/api/events');
   es.addEventListener('privacy', (e) => onPrivacy(JSON.parse((e as MessageEvent).data)));
   es.addEventListener('tasks', () => onTasks()); // carries no data: fetch the list
+  es.addEventListener('config', () => onConfig()); // settings saved: reload everything
   return es;
 }
 
@@ -57,12 +62,14 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** The server's `detail`, e.g. the list of validation problems on a 422. */
+    public detail: unknown = null,
   ) {
     super(message);
   }
 }
 
-async function send<T>(method: string, path: string, body?: unknown, timeoutMs = 3000): Promise<T> {
+export async function send<T>(method: string, path: string, body?: unknown, timeoutMs = 3000): Promise<T> {
   const res = await fetch(SERVER + path, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -71,7 +78,7 @@ async function send<T>(method: string, path: string, body?: unknown, timeoutMs =
   });
   if (!res.ok) {
     const detail = await res.json().then((j) => j?.detail).catch(() => null);
-    throw new HttpError(res.status, typeof detail === 'string' ? detail : `${path}: HTTP ${res.status}`);
+    throw new HttpError(res.status, typeof detail === 'string' ? detail : `${path}: HTTP ${res.status}`, detail);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
