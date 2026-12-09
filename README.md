@@ -91,7 +91,9 @@ List the channels you follow under `twitch` in `config.json`, by login name (the
 The server needs a Twitch app to ask who's live, but no Twitch login:
 
 1. Go to [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) and register an application.
-   Any name works. For the OAuth redirect URL use `http://localhost`, and pick any category.
+   Any name works. For the OAuth redirect URL use `http://localhost:7777/api/twitch/callback`, and pick any
+   category. Nothing uses it today; it's this server's own port, so a Twitch login could be added later without
+   changing the app.
 2. Make a new client secret.
 3. Put the Client ID and the secret in `.env` as `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, then restart the server.
 
