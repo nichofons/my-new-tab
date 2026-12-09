@@ -22,10 +22,10 @@
   const placeholders = $derived(privacy?.hiddenWidgets !== 'remove');
 
   const TITLES: Record<string, string> = {
-    weather: 'Weather', tasks: 'Tasks', anki: 'Anki', bookmarks: 'Bookmarks',
+    tasks: 'Tasks', anki: 'Anki', bookmarks: 'Bookmarks',
     twitch: 'Twitch', youtube: 'YouTube', news: 'News',
   };
-  const SPANS: Record<string, number> = { weather: 2, news: 2 };
+  const SPANS: Record<string, number> = { news: 2 };
   const span = (id: string) => SPANS[id] ?? 1;
 
   // Each bookmark group is its own card: "bookmarks:<group>". With no group to show, one "bookmarks" card.
@@ -36,10 +36,16 @@
     return id === 'bookmarks' ? bookmarksHidden : !!widgets?.[id as WidgetId]?.hidden;
   }
 
+  // Twitch only shows up while one of your streamers is live (or while it still needs setting up).
+  const twitch = $derived(widgets?.twitch?.data);
+  const twitchShown = $derived(!!twitch && (twitch.setupNeeded || twitch.channels.some((c) => c.live)));
+
   // Every card on the page, in the default order. Hidden ones leave a placeholder, or go when that's turned off.
+  // The weather is in the header, not a card.
   const ids = $derived(
-    ['weather', 'tasks', 'anki', 'bookmarks', 'twitch', 'youtube', 'news']
+    ['tasks', 'anki', 'bookmarks', 'twitch', 'youtube', 'news']
       .flatMap((id) => (id === 'bookmarks' && !bookmarksHidden && groups.length ? groups.map((g) => `bookmarks:${g.name}`) : [id]))
+      .filter((id) => id !== 'twitch' || twitchShown)
       .filter((id) => placeholders || !hidden(id)),
   );
 
@@ -115,8 +121,6 @@
     {/if}
   {:else if hidden(id)}
     <HiddenCard title={TITLES[id] ?? id} />
-  {:else if id === 'weather'}
-    <Weather entry={widgets?.weather} />
   {:else if id === 'tasks'}
     <Tasks entry={widgets?.tasks} />
   {:else if id === 'anki'}
@@ -136,30 +140,33 @@
 <div class="page">
   <header>
     <Clock />
-    <div class="status">
-      <StatusBadge />
-      <PrivacyToggle />
-      <button
-        class="gear"
-        class:on={editing}
-        onclick={() => (editing = !editing)}
-        title="Arrange cards (E) · all shortcuts: ?"
-        aria-label="Arrange cards"
-        aria-pressed={editing}
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" />
-          <rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" />
-        </svg>
-      </button>
-      <a class="gear" href="./settings.html" title="Settings" aria-label="Settings">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
-        </svg>
-      </a>
+    <div class="right">
+      <div class="status">
+        <StatusBadge />
+        <PrivacyToggle />
+        <button
+          class="gear"
+          class:on={editing}
+          onclick={() => (editing = !editing)}
+          title="Arrange cards (E) · all shortcuts: ?"
+          aria-label="Arrange cards"
+          aria-pressed={editing}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" />
+          </svg>
+        </button>
+        <a class="gear" href="./settings.html" title="Settings" aria-label="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+          </svg>
+        </a>
+      </div>
+      {#if !widgets?.weather?.hidden}<Weather entry={widgets?.weather} />{/if}
     </div>
   </header>
 
@@ -190,6 +197,13 @@
     align-items: flex-start;
     justify-content: space-between;
     margin-bottom: 28px;
+  }
+
+  .right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
   }
 
   .status {

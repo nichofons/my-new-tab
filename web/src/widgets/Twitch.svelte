@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Twitch: your channels from config.json. Live ones get a preview frame; offline ones a small chip.
+  // Twitch: whichever of your channels are live, with a preview frame. The page only shows this card while
+  // someone is live (or while Twitch still needs setting up).
   import Card from '../components/Card.svelte';
   import { SERVER, type Widgets } from '../lib/api';
   import { compactCount, uptime } from '../lib/time';
@@ -8,7 +9,6 @@
 
   const data = $derived(entry?.data);
   const live = $derived(data?.channels.filter((c) => c.live) ?? []);
-  const offline = $derived(data?.channels.filter((c) => !c.live) ?? []);
   // Changes with each server update, so the browser fetches a fresh preview frame.
   const bust = $derived(Math.floor(entry?.updatedAt ?? 0));
 
@@ -23,71 +23,39 @@
 </script>
 
 <Card title="Twitch" updatedAt={entry?.updatedAt} error={entry?.error}>
-  {#if !data}
-    <p class="empty">Loading channels…</p>
-  {:else if data.setupNeeded}
+  {#if data?.setupNeeded}
     <p class="empty">
       To see who's live, register a free app at
       <a class="inline" href="https://dev.twitch.tv/console/apps">dev.twitch.tv</a> and add its client ID and secret in
       <a class="inline" href="./settings.html#secrets">Settings</a>.
     </p>
-  {:else if !data.channels.length}
-    <p class="empty">No channels. Add login names under "twitch" → "channels" in config.json.</p>
   {:else}
-    {#if live.length}
-      <ul class="live">
-        {#each live as c (c.login)}
-          <li>
-            <a href={url(c.login)} title={c.title}>
-              <span class="frame">
-                {#if c.thumbnail && !broken['t' + c.login]}
-                  <img
-                    src="{SERVER}{c.thumbnail}?t={bust}"
-                    alt=""
-                    width="144"
-                    height="81"
-                    onerror={() => (broken['t' + c.login] = true)}
-                  />
-                {/if}
-                <span class="badge">LIVE</span>
-                <span class="viewers">{compactCount(c.viewers)}</span>
-              </span>
-              <span class="text">
-                <span class="name">{c.name}</span>
-                <span class="title">{c.title}</span>
-                <span class="meta">{c.game}{#if c.game && c.startedAt}&nbsp;· {/if}{uptime(c.startedAt, now)}</span>
-              </span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <p class="empty">Nobody's live right now.</p>
-    {/if}
-
-    {#if offline.length}
-      <ul class="offline">
-        {#each offline as c (c.login)}
-          <li>
-            <a href={url(c.login)} title="{c.name} · offline">
-              {#if c.avatar && !broken['a' + c.login]}
+    <ul class="live">
+      {#each live as c (c.login)}
+        <li>
+          <a href={url(c.login)} title={c.title}>
+            <span class="frame">
+              {#if c.thumbnail && !broken['t' + c.login]}
                 <img
-                  src={SERVER + c.avatar}
+                  src="{SERVER}{c.thumbnail}?t={bust}"
                   alt=""
-                  width="20"
-                  height="20"
-                  loading="lazy"
-                  onerror={() => (broken['a' + c.login] = true)}
+                  width="144"
+                  height="81"
+                  onerror={() => (broken['t' + c.login] = true)}
                 />
-              {:else}
-                <span class="noavatar">{c.name.slice(0, 1)}</span>
               {/if}
-              {c.name}
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+              <span class="badge">LIVE</span>
+              <span class="viewers">{compactCount(c.viewers)}</span>
+            </span>
+            <span class="text">
+              <span class="name">{c.name}</span>
+              <span class="title">{c.title}</span>
+              <span class="meta">{c.game}{#if c.game && c.startedAt}&nbsp;· {/if}{uptime(c.startedAt, now)}</span>
+            </span>
+          </a>
+        </li>
+      {/each}
+    </ul>
   {/if}
 
   {#if data?.unknown.length}
@@ -189,50 +157,6 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .offline {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 12px;
-  }
-
-  .offline a {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 10px 3px 3px;
-    border-radius: 999px;
-    background: var(--surface-hover);
-    color: var(--text-muted);
-    font-size: 0.8rem;
-  }
-
-  .offline a:hover {
-    color: var(--text);
-  }
-
-  .offline img,
-  .noavatar {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    filter: grayscale(1);
-    opacity: 0.7;
-  }
-
-  .offline a:hover img {
-    filter: none;
-    opacity: 1;
-  }
-
-  .noavatar {
-    display: grid;
-    place-items: center;
-    background: var(--border);
-    font-size: 0.65rem;
-    font-weight: 600;
   }
 
   .empty {
