@@ -51,7 +51,7 @@ The gear in the new tab's header (or Firefox's Add-ons page → My New Tab → O
   whether each one is set; values are never read back.
 - **Everything else** in `config.json`: time zone, weather location (with a place search), bookmarks, news
   feeds, Twitch and YouTube channels, and privacy mode. Saving checks it first and says what's wrong if anything
-  is. Sections without a form yet (tasks, Anki) can be edited as JSON under Advanced.
+  is. Sections without a form yet (tasks) can be edited as JSON under Advanced.
 
 Changes apply at once, with no restart, and open new tabs reload by themselves. The first save creates
 `config.json` from the example. Settings are hidden while privacy mode is on.
@@ -141,6 +141,25 @@ free YouTube Data API key:
 
 The free quota is 10,000 units a day; this card uses about 1 unit every 5 minutes, because it never calls
 YouTube's expensive search. Handles are looked up once and remembered for a week.
+
+## Anki
+
+The Anki card shows the cards due today in Anki's colors (blue new, red learning, green review), the count per
+deck and how many you've reviewed today. It reads them from Anki desktop through the
+[AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on, so Anki has to be running:
+
+1. In Anki, *Tools → Add-ons → Get Add-ons…* and enter code `2055492159`. Restart Anki.
+2. That's it. The server talks to AnkiConnect at `http://127.0.0.1:8765` itself, so the extension doesn't need
+   to be allowed in AnkiConnect's settings.
+
+Counts are read every 2 minutes. Every 20 minutes (`pollMinutes`) it first syncs Anki with AnkiWeb, so reviews
+from your phone count. It never syncs while a review card is open in Anki, since that would pull you out of the
+review; the card says when a sync is waiting. **Sync now** syncs straight away, and clicking a deck opens it in
+Anki. No AnkiWeb password is stored here; Anki handles the sign-in.
+
+Under **Settings → Anki** you can turn syncing off, change how often it syncs, and pick which decks count. "All
+decks" counts the top-level decks, which already include their subdecks. If Anki is closed, the card keeps showing
+the last counts. In privacy mode it shows the totals only, without deck names.
 
 ## Streaming privacy mode (OBS)
 

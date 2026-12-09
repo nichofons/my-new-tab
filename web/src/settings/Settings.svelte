@@ -3,6 +3,7 @@
   // The server applies both at once; open new tabs reload by themselves.
   import { HttpError, openEvents } from '../lib/api';
   import { saveConfig, settingsApi, type Cfg, type Settings } from '../lib/settings';
+  import Anki from './Anki.svelte';
   import Bookmarks from './Bookmarks.svelte';
   import News from './News.svelte';
   import Privacy from './Privacy.svelte';
@@ -32,6 +33,7 @@
     ['news', 'News'],
     ['twitch', 'Twitch'],
     ['youtube', 'YouTube'],
+    ['anki', 'Anki'],
     ['privacy', 'Privacy'],
     ['advanced', 'Advanced'],
   ] as const;
@@ -178,6 +180,11 @@
             >
           </div>
           <label class="check"><input type="checkbox" bind:checked={draft.youtube.shorts} /> Include Shorts</label>
+        </section>
+
+        <section id="anki" class="card">
+          <h2>Anki</h2>
+          <Anki bind:anki={draft.anki} />
         </section>
 
         <section id="privacy" class="card">

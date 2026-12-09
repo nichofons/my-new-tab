@@ -15,6 +15,9 @@
   --p2: #e0af68;
   --p3: #7aa2f7;
   --live: #e5484d;
+  --anki-new: #6ea8fe; /* Anki's own colors for new, learning and review cards */
+  --anki-learn: #f7768e;
+  --anki-review: #73c991;
   --radius: 14px;
   --gap: 16px;
 

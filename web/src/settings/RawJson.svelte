@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The whole config as JSON, for sections without a form yet (tasks, Anki) or bulk edits.
+  // The whole config as JSON, for sections without a form yet (tasks) or bulk edits.
   import type { Cfg } from '../lib/settings';
 
   let { config, onapply }: { config: Cfg; onapply: (c: Cfg) => void } = $props();

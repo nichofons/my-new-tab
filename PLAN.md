@@ -261,6 +261,8 @@ public API.
 - No AnkiWeb password is stored by this project. Anki desktop handles the sign-in.
 - If Anki is closed, the widget shows the last known count with an "as of" time.
 - One-time setup: install AnkiConnect from Anki's add-on menu. If Anki's request filter needs it, allow the extension's origin.
+- Built: counts every 2 minutes, AnkiWeb sync every `pollMinutes`, skipped while a review card is open (it
+  would interrupt you). "Sync now" button; clicking a deck opens it in Anki. Optional `ANKICONNECT_API_KEY`.
 - (Dropped option: syncing with AnkiWeb directly through the `anki` Python library. Recent reports say scripted
   logins are blocked and sync is buggy.)
 
@@ -325,7 +327,7 @@ my-new-tab/
 | **3. News** ✅ | RPS, PC Gamer, Automaton and Slate feeds, cache layer, category tabs, read state | 1 day |
 | **4. Twitch** ✅ | App token, live status for the hand-picked channel list | ½ day |
 | **5. YouTube** ✅ | Handle → ID lookup, RSS + `videos.list` live detection, live/upcoming/new sections | 1 day |
-| **6. Anki** | AnkiConnect setup, due-count widget with per-deck breakdown | ½ day |
+| **6. Anki** ✅ | AnkiConnect setup, due-count widget with per-deck breakdown | ½ day |
 | **7. Polish** | Drag/resize layout, ~~settings UI (edit config in-page)~~ (done early: settings page with secrets), keyboard shortcuts, signed release build | 1–2 days |
 | **8. Extras** | Pick from the §4.9 backlog | ongoing |
 

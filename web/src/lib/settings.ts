@@ -14,6 +14,7 @@ export type Cfg = S['Config'] & {
   news: S['NewsConfig'];
   twitch: S['TwitchConfig'];
   youtube: S['YouTubeConfig'];
+  anki: S['AnkiConfig'];
   privacy: S['PrivacyConfig'] & { obs: S['ObsConfig'] };
 };
 

@@ -2,6 +2,7 @@
   import HiddenCard from './components/HiddenCard.svelte';
   import PrivacyToggle from './components/PrivacyToggle.svelte';
   import StatusBadge from './components/StatusBadge.svelte';
+  import Anki from './widgets/Anki.svelte';
   import Bookmarks from './widgets/Bookmarks.svelte';
   import Clock from './widgets/Clock.svelte';
   import News from './widgets/News.svelte';
@@ -43,6 +44,12 @@
       {#if placeholders}<HiddenCard title="Tasks" />{/if}
     {:else}
       <Tasks entry={widgets?.tasks} />
+    {/if}
+
+    {#if widgets?.anki?.hidden}
+      {#if placeholders}<HiddenCard title="Anki" />{/if}
+    {:else}
+      <Anki entry={widgets?.anki} />
     {/if}
 
     {#if widgets?.bookmarks?.hidden || (privacy?.active && !widgets?.bookmarks?.data?.groups.length)}
