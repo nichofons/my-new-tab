@@ -64,6 +64,10 @@
       "anki": "redact"
     }
   },
+  "search": {
+    "engine": "google",
+    "bangs": {}
+  },
   "bookmarks": [
     {
       "group": "Games",

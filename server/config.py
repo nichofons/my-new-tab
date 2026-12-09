@@ -109,6 +109,30 @@ class AnkiConfig(_Section):
         return v
 
 
+SearchEngine = Literal["google", "duckduckgo", "bing", "brave", "startpage", "kagi", "ecosia"]
+
+
+class SearchConfig(_Section):
+    engine: SearchEngine = "google"  # where a plain search goes
+    # Your own !bangs, added to the built-in ones (and overriding them): "jp": "https://jisho.org/search/%s".
+    # %s is replaced by the search; a URL without %s just opens.
+    bangs: dict[str, str] = {}
+
+    @field_validator("bangs")
+    @classmethod
+    def _check_bangs(cls, v: dict[str, str]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for key, url in v.items():
+            name = key.strip().lstrip("!").lower()
+            if not re.fullmatch(r"[a-z0-9_.-]{1,20}", name):
+                raise ValueError(f"bang {key!r}: use letters, digits, - _ or . (up to 20)")
+            url = url.strip()
+            if not re.match(r"^https?://[^/\s]+", url):
+                raise ValueError(f"bang !{name}: the URL should start with http:// or https://")
+            out[name] = url
+        return out
+
+
 PrivacyLevel = Literal["public", "redact", "hide"]
 ObsTrigger = Literal["streaming", "recording", "virtualcam"]
 
@@ -135,6 +159,7 @@ class Config(_Section):
     # Your time zone: decides what "today" and "tomorrow" mean for tasks.
     timezone: str = "America/Los_Angeles"
     weather: WeatherConfig = Field(default_factory=WeatherConfig)
+    search: SearchConfig = Field(default_factory=SearchConfig)
     bookmarks: list[BookmarkGroup] = []
     news: NewsConfig = Field(default_factory=NewsConfig)
     twitch: TwitchConfig = Field(default_factory=TwitchConfig)

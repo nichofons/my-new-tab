@@ -4,6 +4,7 @@
 export type Shortcut = { keys: string; does: string };
 
 export const SHORTCUTS: Shortcut[] = [
+  { keys: '/', does: 'Search the web (!yt, !w… for other sites)' },
   { keys: 'T', does: 'Add a task' },
   { keys: '1 – 9', does: 'Open a bookmark, counting across the bookmark cards' },
   { keys: 'E', does: 'Arrange cards' },
@@ -14,7 +15,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Esc', does: 'Close this, or stop arranging' },
 ];
 
-export type Action = 'task' | 'arrange' | 'refresh' | 'settings' | 'help' | 'escape' | { bookmark: number };
+export type Action = 'search' | 'task' | 'arrange' | 'refresh' | 'settings' | 'help' | 'escape' | { bookmark: number };
 
 /** True while typing somewhere, when plain letter keys must be left alone. */
 export function typing(target: EventTarget | null): boolean {
@@ -29,6 +30,8 @@ export function actionFor(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' |
   if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return null;
   if (e.key >= '1' && e.key <= '9' && e.key.length === 1) return { bookmark: Number(e.key) };
   switch (e.key.toLowerCase()) {
+    case '/':
+      return 'search';
     case 't':
       return 'task';
     case 'e':

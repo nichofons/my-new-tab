@@ -9,6 +9,7 @@
   import News from './News.svelte';
   import Privacy from './Privacy.svelte';
   import RawJson from './RawJson.svelte';
+  import Search from './Search.svelte';
   import Secrets from './Secrets.svelte';
   import StringList from './StringList.svelte';
   import Weather from './Weather.svelte';
@@ -30,6 +31,7 @@
     ['secrets', 'Secrets'],
     ['general', 'General'],
     ['weather', 'Weather'],
+    ['search', 'Search'],
     ['bookmarks', 'Bookmarks'],
     ['news', 'News'],
     ['twitch', 'Twitch'],
@@ -144,6 +146,11 @@
         <section id="weather" class="card">
           <h2>Weather</h2>
           <Weather bind:weather={draft.weather} />
+        </section>
+
+        <section id="search" class="card">
+          <h2>Search</h2>
+          <Search bind:search={draft.search} />
         </section>
 
         <section id="bookmarks" class="card">

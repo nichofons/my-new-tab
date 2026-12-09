@@ -35,3 +35,24 @@ def test_favicon_only_for_bookmarked_domains(client):
 
 def test_unknown_widget_404(client):
     assert client.get("/api/widgets/nope").status_code == 404
+
+
+def test_bootstrap_sends_search_settings(client):
+    body = client.get("/api/bootstrap", headers={"Origin": "moz-extension://abc-123"}).json()
+    assert body["search"] == {"engine": "google", "bangs": {}}
+
+
+def test_search_bangs_are_checked():
+    import pytest
+    from pydantic import ValidationError
+
+    from server.config import SearchConfig
+
+    cfg = SearchConfig(bangs={" !JP ": " https://jisho.org/search/%s "})
+    assert cfg.bangs == {"jp": "https://jisho.org/search/%s"}
+    with pytest.raises(ValidationError):
+        SearchConfig(bangs={"a b": "https://example.com"})
+    with pytest.raises(ValidationError):
+        SearchConfig(bangs={"x": "javascript:alert(1)"})
+    with pytest.raises(ValidationError):
+        SearchConfig(engine="altavista")

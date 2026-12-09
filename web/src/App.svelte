@@ -2,6 +2,7 @@
   import Grid from './components/Grid.svelte';
   import HiddenCard from './components/HiddenCard.svelte';
   import PrivacyToggle from './components/PrivacyToggle.svelte';
+  import SearchBar from './components/SearchBar.svelte';
   import ShortcutHelp from './components/ShortcutHelp.svelte';
   import StatusBadge from './components/StatusBadge.svelte';
   import Anki from './widgets/Anki.svelte';
@@ -85,6 +86,8 @@
       const tile = tiles[action.bookmark - 1];
       if (!tile) return;
       location.href = tile.url;
+    } else if (action === 'search') {
+      document.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
     } else if (action === 'task') {
       const input = document.querySelector<HTMLInputElement>('input[aria-label="Add a task"]');
       if (!input) return;
@@ -140,6 +143,7 @@
 <div class="page">
   <header>
     <Clock />
+    <SearchBar config={connection.data?.search} />
     <div class="right">
       <div class="status">
         <StatusBadge />
@@ -192,10 +196,13 @@
     padding: 40px 40px 48px;
   }
 
+  /* Clock, search, then status and weather; the search sits level with the time. */
   header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: center;
+    gap: 32px;
     margin-bottom: 28px;
   }
 

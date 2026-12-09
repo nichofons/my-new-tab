@@ -267,7 +267,7 @@ public API.
   logins are blocked and sync is buggy.)
 
 ### 4.9 "And more": backlog ideas
-- Search bar: pick an engine, with `!bang` shortcuts.
+- ✅ Search bar: pick an engine, with `!bang` shortcuts (built: header, between the clock and the weather).
 - Calendar agenda: read-only from an ICS URL (Google or Outlook secret address).
 - Quick notes / scratchpad: autosaved markdown.
 - Daily background image (Bing image of the day, Unsplash, or a local folder), with a blur and dim overlay.

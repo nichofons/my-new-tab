@@ -7,6 +7,7 @@ const key = (k: string, extra: Partial<KeyboardEvent> = {}) =>
 describe('actionFor', () => {
   it('maps plain keys', () => {
     expect(key('t')).toBe('task');
+    expect(key('/')).toBe('search');
     expect(key('E')).toBe('arrange');
     expect(key('r')).toBe('refresh');
     expect(key('s')).toBe('settings');

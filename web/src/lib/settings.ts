@@ -11,6 +11,7 @@ export type PrivacyLevel = 'public' | 'redact' | 'hide';
 // The server always sends every section, so the page can treat them as present.
 export type Cfg = S['Config'] & {
   weather: S['WeatherConfig'] & { units: S['WeatherUnits'] };
+  search: S['SearchConfig'];
   news: S['NewsConfig'];
   twitch: S['TwitchConfig'];
   youtube: S['YouTubeConfig'];

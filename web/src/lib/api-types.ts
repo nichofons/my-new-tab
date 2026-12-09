@@ -637,6 +637,13 @@ export interface components {
             layout: {
                 [key: string]: components["schemas"]["LayoutItem"][];
             };
+            /**
+             * @default {
+             *       "engine": "google",
+             *       "bangs": {}
+             *     }
+             */
+            search: components["schemas"]["SearchConfig"];
         };
         /** CompleteRequest */
         CompleteRequest: {
@@ -664,6 +671,7 @@ export interface components {
              */
             timezone: string;
             weather?: components["schemas"]["WeatherConfig"];
+            search?: components["schemas"]["SearchConfig"];
             /**
              * Bookmarks
              * @default []
@@ -973,6 +981,24 @@ export interface components {
              * @default true
              */
             read: boolean;
+        };
+        /** SearchConfig */
+        SearchConfig: {
+            /**
+             * Engine
+             * @default google
+             * @enum {string}
+             */
+            engine: "google" | "duckduckgo" | "bing" | "brave" | "startpage" | "kagi" | "ecosia";
+            /**
+             * Bangs
+             * @default {}
+             */
+            bangs: {
+                [key: string]: string;
+            };
+        } & {
+            [key: string]: unknown;
         };
         /** SecretInfo */
         SecretInfo: {

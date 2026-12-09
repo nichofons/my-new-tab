@@ -58,6 +58,7 @@ Keyboard shortcuts (press **?** for the list):
 
 | Key | Does |
 |---|---|
+| / | Search the web |
 | T | Add a task |
 | 1 – 9 | Open a bookmark, counting across the bookmark cards in layout order |
 | E | Arrange cards |
@@ -75,7 +76,8 @@ The gear in the new tab's header (or Firefox's Add-ons page → My New Tab → O
 
 - **Secrets**: API keys and passwords (Twitch, OBS, YouTube, Todoist), saved in `.env`. The page only shows
   whether each one is set; values are never read back.
-- **Everything else** in `config.json`: time zone, weather location (with a place search), bookmarks, news
+- **Everything else** in `config.json`: time zone, weather location (with a place search), search engine and
+  your own bangs, bookmarks, news
   feeds, Twitch and YouTube channels, and privacy mode. Saving checks it first and says what's wrong if anything
   is. Sections without a form yet (tasks) can be edited as JSON under Advanced.
 
@@ -83,6 +85,21 @@ Changes apply at once, with no restart, and open new tabs reload by themselves. 
 `config.json` from the example. Settings are hidden while privacy mode is on.
 
 Editing `config.json` or `.env` by hand still works; restart the server afterwards.
+
+## Search
+
+The bar in the header searches your engine (Google unless you pick another under Settings → Search), or opens
+what you typed if it looks like an address (`github.com`, `localhost:5199`). Ctrl+Enter or Alt+Enter opens the
+result in a new tab.
+
+Start or end a search with a **bang** to search another site instead: `!yt lofi`, `cats !w`, `!jisho 猫`. A bang
+on its own opens that site. Type `!` to see the matching bangs, and Tab to complete one. Built in: `!g`, `!ddg`,
+`!b`, `!brave`, `!sp`, `!kagi`, `!gi` (images), `!maps`, `!gt` (Translate), `!yt`, `!tw`, `!w`, `!wt`, `!r`,
+`!gh`, `!so`, `!mdn`, `!npm`, `!pypi`, `!a`, `!imdb`, `!steam`, `!jisho`, `!deepl`. Add your own under Settings →
+Search, with `%s` where the search goes. With DuckDuckGo as the engine, bangs this page doesn't know go to
+DuckDuckGo, which knows thousands.
+
+The page sends nothing as you type: there are no suggestions, so your searches only reach the site you search.
 
 ## Tasks
 

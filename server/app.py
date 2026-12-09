@@ -17,7 +17,7 @@ from . import __version__
 from . import layout as layouts_store
 from .layout import Layouts
 from .cache import WidgetCache
-from .config import PORT, PrivacyLevel, load_config, obs_password
+from .config import PORT, PrivacyLevel, SearchConfig, load_config, obs_password
 from .db import connect
 from .events import EventBus
 from .favicons import Favicons, domain_of
@@ -73,6 +73,7 @@ class Bootstrap(BaseModel):
     privacy: PrivacyInfo
     widgets: WidgetEntries  # type: ignore[valid-type]
     layout: Layouts = {}  # saved card arrangements, by column count
+    search: SearchConfig = SearchConfig()  # the search bar's engine and your own !bangs
 
 
 class ManualRequest(BaseModel):
@@ -164,6 +165,7 @@ async def bootstrap(request: Request) -> Bootstrap:
         privacy=state.info(),
         widgets=WidgetEntries(**shown),
         layout=layouts_store.visible(layouts_store.load(cache.ctx.db), groups),
+        search=request.app.state.config.search,
     )
 
 
