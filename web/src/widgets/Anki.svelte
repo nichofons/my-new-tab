@@ -1,22 +1,13 @@
 <script lang="ts">
-  // Anki: cards due today, in Anki's colors, and how many you've reviewed. Click the totals to open AnkiWeb;
-  // "Review now" starts a review in Anki desktop.
+  // Anki: cards due today, in Anki's colors, and how many you've reviewed. The totals and "Review now" open
+  // AnkiWeb.
   import Card from '../components/Card.svelte';
-  import { ankiApi, HttpError, type Widgets } from '../lib/api';
+  import type { Widgets } from '../lib/api';
 
   let { entry }: { entry: Widgets['anki'] | undefined } = $props();
 
   const data = $derived(entry?.data);
-  let problem = $state('');
-
-  async function review(): Promise<void> {
-    problem = '';
-    try {
-      await ankiApi.review();
-    } catch (e) {
-      problem = e instanceof HttpError ? e.message : "Couldn't reach the server.";
-    }
-  }
+  const ANKIWEB = 'https://ankiweb.net/decks';
 </script>
 
 <!-- Before the first good read there's nothing to be stale, so the error is explained in the body instead. -->
@@ -31,7 +22,7 @@
       <p class="empty">Loading…</p>
     {/if}
   {:else}
-    <a class="summary" href="https://ankiweb.net/decks" title="Open AnkiWeb">
+    <a class="summary" href={ANKIWEB} title="Open AnkiWeb">
       <span class="total">
         {#if data.due}
           <span class="big">{data.due}</span>
@@ -48,9 +39,8 @@
     </a>
     <div class="below">
       {#if data.reviewedToday != null}<span class="today">{data.reviewedToday} reviewed today</span>{/if}
-      {#if data.due}<button class="review" onclick={review}>Review now</button>{/if}
+      {#if data.due}<a class="review" href={ANKIWEB}>Review now</a>{/if}
     </div>
-    {#if problem}<p class="warn">{problem}</p>{/if}
     {#if data.syncError}<p class="warn">Sync failed: {data.syncError}</p>{/if}
     {#if data.unknown.length}<p class="warn">No such deck in Anki: {data.unknown.join(', ')}</p>{/if}
   {/if}
@@ -119,13 +109,8 @@
 
   .review {
     margin-left: auto;
-    padding: 0;
-    border: 0;
-    background: none;
     color: var(--accent);
-    font: inherit;
     font-size: 0.8rem;
-    cursor: pointer;
   }
 
   .review:hover {

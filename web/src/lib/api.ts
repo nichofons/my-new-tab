@@ -111,7 +111,6 @@ export type AnkiData = S['AnkiData'];
 export const ankiApi = {
   // A sync with AnkiWeb can take a while.
   sync: () => send<void>('POST', '/api/anki/sync', undefined, 100_000),
-  review: () => send<void>('POST', '/api/anki/review', undefined, 5000),
   open: (deckId: number) => send<void>('POST', '/api/anki/open', { deckId }, 5000),
   decks: () => send<string[]>('GET', '/api/anki/decks', undefined, 5000),
 };
