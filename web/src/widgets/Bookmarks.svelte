@@ -1,5 +1,5 @@
 <script lang="ts">
-  // All bookmark groups in one wide card, side by side; each group gets width in proportion to its links and
+  // All bookmark groups in one wide card, side by side and unlabelled; each group gets width in proportion to its links and
   // wraps onto its own row when the card is narrow.
   import Card from '../components/Card.svelte';
   import { SERVER, type BookmarkGroup } from '../lib/api';
@@ -15,7 +15,6 @@
     <div class="groups">
       {#each groups as group (group.name)}
         <section style:flex="{group.tiles.length} 1 {Math.min(group.tiles.length, 3) * 96}px">
-          <h3>{group.name}</h3>
           <ul>
             {#each group.tiles as tile (tile.url)}
               <li>
@@ -59,14 +58,6 @@
     min-width: 0;
   }
 
-  h3 {
-    margin: 0 0 6px 6px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
 
   ul {
     list-style: none;
