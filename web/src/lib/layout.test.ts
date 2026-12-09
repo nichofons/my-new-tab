@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnsFor, complete, freeze, move, place, resize, type Item, mergeBookmarks } from './layout';
+import { columnsFor, complete, freeze, move, place, resize, type Item, mergeBookmarks, renameCard } from './layout';
 
 const GAP = 16;
 
@@ -109,5 +109,13 @@ describe('mergeBookmarks', () => {
     const saved = [{ id: 'bookmarks', col: 0, span: 2 }];
     expect(mergeBookmarks(saved, 3)).toBe(saved);
     expect(mergeBookmarks(undefined, 3)).toBeUndefined();
+  });
+});
+
+describe('renameCard', () => {
+  it('keeps the spot under the new name', () => {
+    const saved = [{ id: 'twitch', col: 0, span: 1 }, { id: 'news', col: 1, span: 2 }];
+    expect(renameCard(saved, 'twitch', 'live')).toEqual([{ id: 'live', col: 0, span: 1 }, { id: 'news', col: 1, span: 2 }]);
+    expect(renameCard(saved, 'nope', 'live')).toBe(saved);
   });
 });

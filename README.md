@@ -159,9 +159,10 @@ The server needs a Twitch app to ask who's live, but no Twitch login:
 3. Paste the Client ID and the secret under **Settings → Secrets** (the gear on the new tab). They're saved in
    `.env` as `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` and used right away.
 
-Live status is checked every 2 minutes. The card shows only who's live, as profile pictures in a thin Twitch-purple
-ring; hover one for the game, viewers, uptime and title, and click to open the channel. When nobody is live the
-card leaves the page. Names that aren't Twitch channels are listed in the card.
+Live status is checked every 2 minutes. The **Live** card shows only who's live, as profile pictures in a thin
+ring: Twitch purple for Twitch, YouTube red for YouTube. Hover one for the stream (game, viewers, uptime, title) and
+click to open it. When nobody is live on either site the card leaves the page. Names that aren't Twitch channels are
+listed in the card.
 
 ## YouTube
 
@@ -172,9 +173,9 @@ List channels under **Settings → YouTube**, or under `youtube` in `config.json
 "youtube": { "channels": ["@SomeChannel", "UCxxxxxxxxxxxxxxxxxxxxxx"], "recentHours": 48, "shorts": false }
 ```
 
-The card has three parts: **live now** (preview frame, viewers, uptime), **upcoming** streams in the next week,
-and **new uploads** from the last `recentHours` (48 by default). Shorts are left out unless `shorts` is true.
-It checks every 5 minutes.
+Live channels join Twitch's on the **Live** card, with a red ring. Everything else is the **YouTube** tab of the
+News card: **upcoming** streams in the next week, then **new uploads** from the last `recentHours` (48 by default).
+Shorts are left out unless `shorts` is true. It checks every 5 minutes.
 
 New uploads work with no setup, from each channel's free RSS feed. Telling live and upcoming streams apart needs a
 free YouTube Data API key:

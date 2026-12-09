@@ -8,14 +8,13 @@
   import Anki from './widgets/Anki.svelte';
   import Bookmarks from './widgets/Bookmarks.svelte';
   import Clock from './widgets/Clock.svelte';
+  import Live from './widgets/Live.svelte';
   import News from './widgets/News.svelte';
   import Tasks from './widgets/Tasks.svelte';
-  import Twitch from './widgets/Twitch.svelte';
   import Weather from './widgets/Weather.svelte';
-  import YouTube from './widgets/YouTube.svelte';
   import { layoutApi, type WidgetId } from './lib/api';
   import { connection } from './lib/connection.svelte';
-  import { complete, mergeBookmarks, type Item } from './lib/layout';
+  import { complete, mergeBookmarks, renameCard, type Item } from './lib/layout';
   import { actionFor } from './lib/shortcuts';
 
   const widgets = $derived(connection.data?.widgets);
@@ -24,7 +23,7 @@
 
   const TITLES: Record<string, string> = {
     tasks: 'Tasks', anki: 'Anki', bookmarks: 'Bookmarks',
-    twitch: 'Twitch', youtube: 'YouTube', news: 'News',
+    live: 'Live', news: 'News',
   };
   const SPANS: Record<string, number> = { bookmarks: 3, news: 2 };
   const span = (id: string) => SPANS[id] ?? 1;
@@ -34,25 +33,32 @@
   const bookmarksHidden = $derived(!!widgets?.bookmarks?.hidden || (!!privacy?.active && !groups.length));
 
   function hidden(id: string): boolean {
-    return id === 'bookmarks' ? bookmarksHidden : !!widgets?.[id as WidgetId]?.hidden;
+    if (id === 'bookmarks') return bookmarksHidden;
+    if (id === 'live') return !!widgets?.twitch?.hidden && !!widgets?.youtube?.hidden;
+    return !!widgets?.[id as WidgetId]?.hidden;
   }
 
-  // Twitch only shows up while one of your streamers is live (or while it still needs setting up).
+  // The Live card only shows up while one of your Twitch or YouTube channels is live (or while Twitch still needs
+  // setting up). YouTube's other videos are a tab in News.
   const twitch = $derived(widgets?.twitch?.data);
-  const twitchShown = $derived(!!twitch && (twitch.setupNeeded || twitch.channels.some((c) => c.live)));
+  const liveShown = $derived(
+    !!twitch?.setupNeeded || !!twitch?.channels.some((c) => c.live) || !!widgets?.youtube?.data?.live.length,
+  );
 
   // Every card on the page, in the default order. Hidden ones leave a placeholder, or go when that's turned off.
   // The weather is in the header, not a card.
   const ids = $derived(
-    ['bookmarks', 'tasks', 'anki', 'twitch', 'youtube', 'news']
-      .filter((id) => id !== 'twitch' || twitchShown)
+    ['bookmarks', 'tasks', 'anki', 'live', 'news']
+      .filter((id) => id !== 'live' || liveShown)
       .filter((id) => placeholders || !hidden(id)),
   );
 
   let cols = $state(1);
   let editing = $state(false);
   let saveError = $state('');
-  const saved = $derived(mergeBookmarks(connection.data?.layout?.[String(cols)], span('bookmarks')));
+  const saved = $derived(
+    renameCard(mergeBookmarks(connection.data?.layout?.[String(cols)], span('bookmarks')), 'twitch', 'live'),
+  );
   const items = $derived(complete(saved, ids, span));
 
   async function save(next: Item[]) {
@@ -123,12 +129,10 @@
     <Tasks entry={widgets?.tasks} />
   {:else if id === 'anki'}
     <Anki entry={widgets?.anki} />
-  {:else if id === 'twitch'}
-    <Twitch entry={widgets?.twitch} />
-  {:else if id === 'youtube'}
-    <YouTube entry={widgets?.youtube} />
+  {:else if id === 'live'}
+    <Live twitch={widgets?.twitch} youtube={widgets?.youtube} />
   {:else if id === 'news'}
-    <News entry={widgets?.news} />
+    <News entry={widgets?.news} youtube={widgets?.youtube} />
   {/if}
 {/snippet}
 

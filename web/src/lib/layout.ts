@@ -30,6 +30,12 @@ export function mergeBookmarks(saved: Item[] | undefined, span: number): Item[] 
   return saved.flatMap((i, n) => (n === first ? [merged] : i.id.startsWith('bookmarks:') ? [] : [i]));
 }
 
+/** Layouts saved before a card was renamed keep its spot under the new name. */
+export function renameCard(saved: Item[] | undefined, from: string, to: string): Item[] | undefined {
+  if (!saved?.some((i) => i.id === from) || saved.some((i) => i.id === to)) return saved;
+  return saved.map((i) => (i.id === from ? { ...i, id: to } : i));
+}
+
 export function complete(saved: Item[] | undefined, ids: string[], defaultSpan: (id: string) => number): Item[] {
   const wanted = new Set(ids);
   const out = (saved ?? []).filter((i) => wanted.has(i.id));
