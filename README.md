@@ -43,6 +43,32 @@ To try things without touching your real data, point the server at a scratch dat
 `$env:NEWTAB_DB = "$env:TEMP\newtab-try.db"; .venv\Scripts\python -m server`.
 `$env:NEWTAB_CONFIG_DIR` does the same for `config.json` and `.env`, so saving settings doesn't touch your own.
 
+## Layout and shortcuts
+
+Cards fill as many columns as fit the window: 3 at half of a 2560 px screen, 5 or 6 when wider. Each column
+count keeps its own arrangement, so each window size you use can look different. Until you arrange one, cards
+go wherever the columns are shortest, so short cards don't leave gaps.
+
+To rearrange, click the layout button in the top right (next to the gear) or press **E**. Drag a card to move
+it, and drag its right edge to make it 1–3 columns wide. Changes save when you let go, and other open tabs pick
+them up. **Reset to automatic** forgets the arrangement for the current column count. Each bookmark group is its
+own card.
+
+Keyboard shortcuts (press **?** for the list):
+
+| Key | Does |
+|---|---|
+| T | Add a task |
+| 1 – 9 | Open a bookmark, counting across the bookmark cards in layout order |
+| E | Arrange cards |
+| R | Refresh everything now |
+| S | Open settings |
+| Alt+Shift+P | Privacy mode: on, automatic, off |
+| Esc | Close the list, or stop arranging |
+
+They work once the page has focus. A new tab starts with the address bar focused, so click the page first, or
+press F6.
+
 ## Settings
 
 The gear in the new tab's header (or Firefox's Add-ons page → My New Tab → Options) opens the settings page:
@@ -196,15 +222,18 @@ To remove it, run `.\scripts\install-autostart.ps1 -Uninstall`.
 Release Firefox only keeps signed extensions. Signing is free and private ("unlisted"):
 
 1. Create AMO API credentials at https://addons.mozilla.org/developers/addon/api/key/ (needs a Firefox account).
-2. Put them in `.env` as `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`. Then load them into the shell and sign:
+2. Paste the JWT issuer and JWT secret under **Settings → Secrets → Firefox signing**. They're saved in `.env` as
+   `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`.
+3. Build and sign:
    ```powershell
-   Get-Content .env | Where-Object { $_ -match '^WEB_EXT_' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
-   npm run build; npm run ext:sign
+   npm run release
    ```
-3. Open the `.xpi` file that appears in `web-ext-artifacts/` with Firefox and confirm the install.
-4. When you open a new tab, Firefox asks whether to keep the extension's new-tab page. Choose **Keep changes**.
+   This bumps the patch version in `extension/manifest.json` (Mozilla signs each version once), builds the page
+   and signs it. If signing fails, fix the problem and run `.\scripts\release.ps1 -NoBump`.
+4. Open the `.xpi` file that appears in `web-ext-artifacts/` with Firefox (drag it onto a window) and confirm.
+5. When you open a new tab, Firefox asks whether to keep the extension's new-tab page. Choose **Keep changes**.
 
-Bump `version` in `extension/manifest.json` before each new signed build.
+To update later, run `npm run release` again and open the new `.xpi`. Firefox keeps your saved data.
 
 ## Adding a widget
 
@@ -212,4 +241,5 @@ Bump `version` in `extension/manifest.json` before each new signed build.
    Copy `bookmarks.py` as a template, and register the new widget in `server/widgets/__init__.py`.
    Set `privacy` to `"public"`, `"redact"` (and write `redact()`) or `"hide"` (the default) for streaming.
 2. `npm run gen:types`.
-3. `web/src/widgets/<Name>.svelte`: renders `entry.data`, typed as `Widgets['<name>']`. Then place it in `App.svelte`.
+3. `web/src/widgets/<Name>.svelte`: renders `entry.data`, typed as `Widgets['<name>']`. Then add it to `App.svelte`:
+   its id in `ids` (and `TITLES`, plus `SPANS` if it should start wider), and a branch in the `card` snippet.

@@ -11,6 +11,7 @@
     "ext:run": "web-ext run --source-dir extension",
     "ext:lint": "web-ext lint --source-dir extension",
     "ext:sign": "web-ext sign --source-dir extension --channel unlisted",
+    "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",
     "dev": "concurrently -k -n vite,firefox \"npm:watch\" \"npm:ext:run\"",
     "gen:types": ".venv\\Scripts\\python -m server.openapi data/openapi.json && openapi-typescript data/openapi.json -o web/src/lib/api-types.ts"
   },

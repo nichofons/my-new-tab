@@ -182,6 +182,12 @@ SECRETS: list[Secret] = [
     Secret(key="ANKICONNECT_API_KEY", label="AnkiConnect key", group="Anki",
            help="Only if you set an apiKey in AnkiConnect's config (Tools → Add-ons → AnkiConnect → Config). "
                 "Usually left empty."),
+    Secret(key="WEB_EXT_API_KEY", label="JWT issuer", group="Firefox signing",
+           help="For signing the extension so release Firefox keeps it (npm run release). Made on Mozilla's add-ons site.",
+           url="https://addons.mozilla.org/developers/addon/api/key/"),
+    Secret(key="WEB_EXT_API_SECRET", label="JWT secret", group="Firefox signing",
+           help="Shown once, next to the JWT issuer, when you make the key.",
+           url="https://addons.mozilla.org/developers/addon/api/key/"),
     Secret(key="TODOIST_API_TOKEN", label="API token", group="Todoist",
            help="Todoist → Settings → Integrations → Developer (used once task sync is built).",
            url="https://app.todoist.com/app/settings/integrations/developer"),
