@@ -23,6 +23,7 @@ export const settingsApi = {
   get: () => send<Settings>('GET', '/api/settings'),
   saveConfig: (config: Cfg) => send<Settings>('PUT', '/api/settings/config', config),
   saveSecrets: (values: Record<string, string>) => send<Settings>('PUT', '/api/settings/secrets', { values }),
+  reorderBookmarks: (groups: S['GroupOrder'][]) => send<Settings>('PUT', '/api/settings/bookmark-order', { groups }),
   geocode: (q: string) => send<Place[]>('GET', `/api/settings/geocode?q=${encodeURIComponent(q)}`, undefined, 9000),
 };
 

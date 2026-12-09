@@ -113,6 +113,38 @@ async def put_config(body: Config, request: Request) -> Settings:
     return current(request.app)
 
 
+class GroupOrder(BaseModel):
+    group: str
+    urls: list[str]
+
+
+class BookmarkOrder(BaseModel):
+    groups: list[GroupOrder]
+
+
+def reorder_bookmarks(cfg: Config, order: BookmarkOrder) -> Config:
+    """`cfg` with its bookmarks in the given order. Links may move between groups, but every group and every link
+    must be accounted for exactly once: this only rearranges, it never adds or drops anything."""
+    by_url = {b.url: b for g in cfg.bookmarks for b in g.items}
+    sent = [u for g in order.groups for u in g.urls]
+    if [g.group for g in order.groups] != [g.group for g in cfg.bookmarks]:
+        raise HTTPException(409, "The bookmark groups changed: reload the page and try again")
+    if len(set(sent)) != len(sent) or set(sent) != set(by_url) or len(by_url) != sum(len(g.items) for g in cfg.bookmarks):
+        raise HTTPException(409, "The bookmarks changed: reload the page and try again")
+    groups = [g.model_copy(update={"items": [by_url[u] for u in o.urls]}) for g, o in zip(cfg.bookmarks, order.groups)]
+    return cfg.model_copy(update={"bookmarks": groups})
+
+
+@router.put("/bookmark-order")
+async def put_bookmark_order(body: BookmarkOrder, request: Request) -> Settings:
+    """Rearrange bookmarks, from dragging them in the new tab's arrange mode."""
+    unlocked(request)
+    new = reorder_bookmarks(request.app.state.config, body)
+    save_config(new)
+    await apply(request.app, new)
+    return current(request.app)
+
+
 @router.put("/secrets")
 async def put_secrets(body: SecretsUpdate, request: Request) -> Settings:
     """Set or clear secrets in .env. Nothing is written unless every value is acceptable."""

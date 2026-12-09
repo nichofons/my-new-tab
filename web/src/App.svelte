@@ -115,7 +115,7 @@
     {#if bookmarksHidden}
       <HiddenCard title="Bookmarks" />
     {:else}
-      <Bookmarks {groups} />
+      <Bookmarks {groups} {editing} />
     {/if}
   {:else if hidden(id)}
     <HiddenCard title={TITLES[id] ?? id} />

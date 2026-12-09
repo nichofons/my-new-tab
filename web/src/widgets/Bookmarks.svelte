@@ -1,24 +1,103 @@
 <script lang="ts">
-  // All bookmark groups in one wide card, side by side and unlabelled; each group gets width in proportion to its links and
-  // wraps onto its own row when the card is narrow.
+  // All bookmark groups in one wide card, side by side and unlabelled; each group gets width in proportion to its
+  // links and wraps onto its own row when the card is narrow. In arrange mode (E) the icons can be dragged into a
+  // new order, including into another group; the rest of the card still moves the card.
   import Card from '../components/Card.svelte';
-  import { SERVER, type BookmarkGroup } from '../lib/api';
+  import { HttpError, SERVER, type BookmarkGroup } from '../lib/api';
+  import { settingsApi } from '../lib/settings';
 
-  let { groups }: { groups: BookmarkGroup[] } = $props();
+  let { groups, editing = false }: { groups: BookmarkGroup[]; editing?: boolean } = $props();
 
   // Icons that failed to load fall back to a letter tile.
   let broken = $state<Record<string, boolean>>({});
+
+  // The order being dragged into shape (and, after letting go, until the server's copy arrives).
+  let work = $state<BookmarkGroup[] | null>(null);
+  let dragging = $state<string | null>(null);
+  let failed = $state('');
+  const shown = $derived(work ?? groups);
+  const orderOf = (gs: BookmarkGroup[]) => JSON.stringify(gs.map((g) => g.tiles.map((t) => t.url)));
+
+  $effect(() => {
+    groups; // fresh data from the server replaces the local copy
+    if (!dragging) work = null;
+  });
+
+  function start(e: DragEvent, url: string): void {
+    dragging = url;
+    failed = '';
+    work = structuredClone($state.snapshot(groups));
+    e.dataTransfer!.effectAllowed = 'move';
+    e.dataTransfer!.setData('text/plain', url);
+  }
+
+  /** Put the dragged link before or after `target`, or at the end of group `into`. */
+  function shift(target: string | null, after: boolean, into?: string): void {
+    if (!work || !dragging || target === dragging) return;
+    let tile;
+    for (const g of work) {
+      const i = g.tiles.findIndex((t) => t.url === dragging);
+      if (i >= 0) [tile] = g.tiles.splice(i, 1);
+    }
+    if (!tile) return;
+    for (const g of work) {
+      const j = target ? g.tiles.findIndex((t) => t.url === target) : g.name === into ? g.tiles.length : -1;
+      if (j >= 0) return void g.tiles.splice(target && after ? j + 1 : j, 0, tile);
+    }
+  }
+
+  function overTile(e: DragEvent, url: string): void {
+    if (!dragging) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    shift(url, e.clientX > r.left + r.width / 2);
+  }
+
+  function overGroup(e: DragEvent, name: string): void {
+    if (!dragging) return;
+    e.preventDefault();
+    if (e.target === e.currentTarget) shift(null, true, name); // the empty part of a group: go to its end
+  }
+
+  async function finish(): Promise<void> {
+    dragging = null;
+    if (!work || orderOf(work) === orderOf(groups)) return void (work = null);
+    try {
+      await settingsApi.reorderBookmarks(work.map((g) => ({ group: g.name, urls: g.tiles.map((t) => t.url) })));
+    } catch (e) {
+      work = null;
+      failed =
+        e instanceof HttpError && e.status === 423
+          ? "Bookmarks can't be rearranged while privacy mode is on."
+          : e instanceof HttpError
+            ? `Couldn't save the new order: ${e.message}`
+            : "Couldn't save the new order: is the server running?";
+    }
+  }
 </script>
 
-{#if groups.length}
-  <Card title="Bookmarks">
-    <div class="groups">
-      {#each groups as group (group.name)}
-        <section style:flex="{group.tiles.length} 1 {Math.min(group.tiles.length, 3) * 96}px">
-          <ul>
+{#if shown.length}
+  <Card title={editing ? 'Bookmarks · drag icons to reorder' : undefined}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="groups" class:editing ondragover={(e) => dragging && e.preventDefault()} ondrop={(e) => e.preventDefault()}>
+      {#each shown as group (group.name)}
+        <section style:flex="{group.tiles.length} 1 {Math.min(Math.max(group.tiles.length, 2), 3) * 96}px">
+          {#if editing}
+            <!-- Only while arranging: which group a link lands in decides if it shows while you stream. -->
+            <h3>{group.name} <span class:safe={group.safeOnStream}>{group.safeOnStream ? 'shown on stream' : 'hidden on stream'}</span></h3>
+          {/if}
+          <ul ondragover={(e) => overGroup(e, group.name)}>
             {#each group.tiles as tile (tile.url)}
-              <li>
-                <a href={tile.url} title={tile.url}>
+              <li class:lifted={dragging === tile.url} ondragover={(e) => overTile(e, tile.url)}>
+                <a
+                  href={tile.url}
+                  title={editing ? `Drag to move ${tile.name}` : tile.url}
+                  draggable={editing ? 'true' : undefined}
+                  ondragstart={(e) => (editing ? start(e, tile.url) : undefined)}
+                  ondragend={finish}
+                  onclick={(e) => editing && e.preventDefault()}
+                >
                   {#if broken[tile.domain]}
                     <span class="icon letter">{tile.name.slice(0, 1).toUpperCase()}</span>
                   {:else}
@@ -29,6 +108,7 @@
                       width="32"
                       height="32"
                       loading="lazy"
+                      draggable="false"
                       onerror={() => (broken[tile.domain] = true)}
                     />
                   {/if}
@@ -40,6 +120,7 @@
         </section>
       {/each}
     </div>
+    {#if failed}<p class="failed">{failed}</p>{/if}
   </Card>
 {:else}
   <Card title="Bookmarks">
@@ -56,6 +137,56 @@
 
   section {
     min-width: 0;
+  }
+
+  /* In arrange mode the icons sit above the grid's move-the-card layer, so they can be dragged themselves. */
+  .editing li {
+    position: relative;
+    z-index: 1;
+  }
+
+  .editing a {
+    cursor: grab;
+    outline: 1px dashed transparent;
+  }
+
+  .editing a:hover {
+    outline-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  .editing ul {
+    min-height: 70px;
+  }
+
+  h3 {
+    margin: 0 0 4px 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  h3 span {
+    margin-left: 6px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--warn);
+  }
+
+  h3 span.safe {
+    color: var(--ok);
+  }
+
+  .lifted {
+    opacity: 0.35;
+  }
+
+  .failed {
+    margin: 10px 0 0;
+    font-size: 0.75rem;
+    color: var(--warn);
   }
 
 

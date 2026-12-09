@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Common frame for widgets: title, body, and a quiet note when the data source is failing.
+  // Common frame for widgets: title (optional), body, and a quiet note when the data source is failing.
   import type { Snippet } from 'svelte';
   import { ago } from '../lib/time';
 
@@ -9,7 +9,7 @@
     error = null,
     children,
   }: {
-    title: string;
+    title?: string;
     updatedAt?: number | null;
     error?: string | null;
     children: Snippet;
@@ -17,7 +17,7 @@
 </script>
 
 <section class="card">
-  <h2>{title}</h2>
+  {#if title}<h2>{title}</h2>{/if}
   {@render children()}
   {#if error}
     <p class="stale" title={error}>Couldn't refresh · showing data from {ago(updatedAt)}</p>

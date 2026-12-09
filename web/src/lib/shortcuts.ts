@@ -7,7 +7,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: '/', does: 'Search the web (!yt, !w… for other sites)' },
   { keys: 'T', does: 'Add a task' },
   { keys: '1 – 9', does: 'Open a bookmark, counting across the groups' },
-  { keys: 'E', does: 'Arrange cards' },
+  { keys: 'E', does: 'Arrange cards and reorder bookmarks' },
   { keys: 'R', does: 'Refresh everything now' },
   { keys: 'S', does: 'Open settings' },
   { keys: 'Alt + Shift + P', does: 'Privacy mode: on, automatic, off' },

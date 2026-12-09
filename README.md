@@ -53,6 +53,8 @@ To rearrange, click the layout button in the top right (next to the gear) or pre
 it, and drag its right edge to make it 1–3 columns wide. Changes save when you let go, and other open tabs pick
 them up. **Reset to automatic** forgets the arrangement for the current column count. The bookmark groups share
 one card, three columns wide by default.
+While arranging, drag a bookmark's icon to put it somewhere else, including into another group: the group names
+show then, with whether each is shown or hidden while you stream. Drag anywhere else on the card to move the card.
 
 Keyboard shortcuts (press **?** for the list):
 
@@ -61,7 +63,7 @@ Keyboard shortcuts (press **?** for the list):
 | / | Search the web |
 | T | Add a task |
 | 1 – 9 | Open a bookmark, counting across the groups from the left |
-| E | Arrange cards |
+| E | Arrange cards, and drag bookmarks into a new order |
 | R | Refresh everything now |
 | S | Open settings |
 | Alt+Shift+P | Privacy mode: on, automatic, off |

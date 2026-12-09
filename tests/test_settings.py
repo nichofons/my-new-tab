@@ -110,3 +110,36 @@ def test_geocode(client):
     r = client.get("/api/settings/geocode?q=portland", headers=EXT)
     assert r.json() == [{"name": "Portland", "region": "Oregon, United States", "latitude": 45.52,
                          "longitude": -122.68, "timezone": "America/Los_Angeles"}]
+
+
+def _two_groups(client):
+    cfg = settings(client)["config"]
+    cfg["bookmarks"] = [
+        {"group": "A", "safeOnStream": True, "items": [{"name": "1", "url": "https://1.org/"}, {"name": "2", "url": "https://2.org/"}]},
+        {"group": "B", "safeOnStream": False, "items": [{"name": "3", "url": "https://3.org/"}]},
+    ]
+    assert client.put("/api/settings/config", json=cfg, headers=EXT).status_code == 200
+
+
+def test_reorder_bookmarks_moves_links_between_groups(client):
+    _two_groups(client)
+    order = {"groups": [{"group": "A", "urls": ["https://2.org/"]}, {"group": "B", "urls": ["https://3.org/", "https://1.org/"]}]}
+    r = client.put("/api/settings/bookmark-order", json=order, headers=EXT)
+    assert r.status_code == 200
+    saved = json.loads(config.OWN_CONFIG.read_text(encoding="utf-8"))["bookmarks"]
+    assert [[b["name"] for b in g["items"]] for g in saved] == [["2"], ["3", "1"]]
+    assert [g["safeOnStream"] for g in saved] == [True, False]  # group settings stay with the group
+    data = client.get("/api/widgets/bookmarks?refresh=true", headers=EXT).json()["data"]
+    assert [t["name"] for t in data["groups"][1]["tiles"]] == ["3", "1"]
+
+
+def test_reorder_bookmarks_never_adds_or_drops(client):
+    _two_groups(client)
+    put = lambda groups: client.put("/api/settings/bookmark-order", json={"groups": groups}, headers=EXT).status_code
+    assert put([{"group": "A", "urls": ["https://1.org/", "https://2.org/"]}, {"group": "B", "urls": []}]) == 409  # dropped 3
+    assert put([{"group": "A", "urls": ["https://1.org/", "https://2.org/", "https://3.org/", "https://x.org/"]},
+                {"group": "B", "urls": []}]) == 409  # added one
+    assert put([{"group": "A", "urls": ["https://1.org/", "https://1.org/"]}, {"group": "B", "urls": ["https://3.org/"]}]) == 409
+    assert put([{"group": "B", "urls": ["https://3.org/"]}, {"group": "A", "urls": ["https://1.org/", "https://2.org/"]}]) == 409
+    client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
+    assert put([{"group": "A", "urls": ["https://2.org/", "https://1.org/"]}, {"group": "B", "urls": ["https://3.org/"]}]) == 423
