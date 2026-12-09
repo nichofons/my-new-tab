@@ -80,6 +80,24 @@ Feeds are set under `news` in `config.json`: each tab has a name and a list of f
 Any RSS or Atom feed works. Feeds are checked every 15 minutes. Opening a story marks it read; read
 stories fade. If a site is down, its last stories stay and the card says which feed couldn't be reached.
 
+## Twitch
+
+List the channels you follow under `twitch` in `config.json`, by login name (the part after `twitch.tv/`):
+
+```json
+"twitch": { "channels": ["some_streamer", "another_one"] }
+```
+
+The server needs a Twitch app to ask who's live, but no Twitch login:
+
+1. Go to [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) and register an application.
+   Any name works. For the OAuth redirect URL use `http://localhost`, and pick any category.
+2. Make a new client secret.
+3. Put the Client ID and the secret in `.env` as `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, then restart the server.
+
+Live status is checked every 2 minutes. Live channels show a preview frame, title, game, viewers and
+uptime; offline ones are small chips underneath. Names that aren't Twitch channels are listed in the card.
+
 ## Streaming privacy mode (OBS)
 
 While you're live, the page hides personal information. Tasks and the calendar are hidden, the weather

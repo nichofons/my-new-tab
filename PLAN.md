@@ -321,7 +321,7 @@ my-new-tab/
 | **2. Tasks (local)** ✅ | SQLite schema, task API, local list, quick-add with natural-language dates, overdue/today/upcoming views, offline queue, locked while streaming | 1 day |
 | **2b. Task sync** | Sync adapter for the chosen app (Todoist or MS To Do recommended) | 1 day |
 | **3. News** ✅ | RPS, PC Gamer, Automaton and Slate feeds, cache layer, category tabs, read state | 1 day |
-| **4. Twitch** | App token, live status for the hand-picked channel list | ½ day |
+| **4. Twitch** ✅ | App token, live status for the hand-picked channel list | ½ day |
 | **5. YouTube** | Handle → ID lookup, RSS + `videos.list` live detection, live/upcoming/new sections | 1 day |
 | **6. Anki** | AnkiConnect setup, due-count widget with per-deck breakdown | ½ day |
 | **7. Polish** | Drag/resize layout, settings UI (edit config in-page), keyboard shortcuts, signed release build | 1–2 days |

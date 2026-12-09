@@ -91,3 +91,6 @@ export const tasksApi = {
   complete: (id: number, done: boolean) => send<CompleteResult>('POST', `/api/tasks/${id}/complete`, { done }),
   remove: (id: number) => send<void>('DELETE', `/api/tasks/${id}`),
 };
+
+export type TwitchData = S['TwitchData'];
+export type TwitchChannel = S['TwitchChannel'];

@@ -6,6 +6,7 @@
   import Clock from './widgets/Clock.svelte';
   import News from './widgets/News.svelte';
   import Tasks from './widgets/Tasks.svelte';
+  import Twitch from './widgets/Twitch.svelte';
   import Weather from './widgets/Weather.svelte';
   import { connection } from './lib/connection.svelte';
 
@@ -40,6 +41,12 @@
       {#if placeholders}<HiddenCard title="Bookmarks" />{/if}
     {:else}
       <Bookmarks entry={widgets?.bookmarks} />
+    {/if}
+
+    {#if widgets?.twitch?.hidden}
+      {#if placeholders}<HiddenCard title="Twitch" />{/if}
+    {:else}
+      <Twitch entry={widgets?.twitch} />
     {/if}
 
     {#if widgets?.news?.hidden}
