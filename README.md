@@ -117,6 +117,31 @@ The server needs a Twitch app to ask who's live, but no Twitch login:
 Live status is checked every 2 minutes. Live channels show a preview frame, title, game, viewers and
 uptime; offline ones are small chips underneath. Names that aren't Twitch channels are listed in the card.
 
+## YouTube
+
+List channels under **Settings → YouTube**, or under `youtube` in `config.json`. Handles (`@name`), channel IDs
+(`UC…`) and pasted channel links all work:
+
+```json
+"youtube": { "channels": ["@SomeChannel", "UCxxxxxxxxxxxxxxxxxxxxxx"], "recentHours": 48, "shorts": false }
+```
+
+The card has three parts: **live now** (preview frame, viewers, uptime), **upcoming** streams in the next week,
+and **new uploads** from the last `recentHours` (48 by default). Shorts are left out unless `shorts` is true.
+It checks every 5 minutes.
+
+New uploads work with no setup, from each channel's free RSS feed. Telling live and upcoming streams apart needs a
+free YouTube Data API key:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), make a project (any name) and turn on
+   **YouTube Data API v3** under *APIs & Services → Library*.
+2. Under *APIs & Services → Credentials*, choose *Create credentials → API key*. Restricting the key to
+   YouTube Data API v3 is a good idea.
+3. Paste it under **Settings → Secrets**. It's saved in `.env` as `YOUTUBE_API_KEY`.
+
+The free quota is 10,000 units a day; this card uses about 1 unit every 5 minutes, because it never calls
+YouTube's expensive search. Handles are looked up once and remembered for a week.
+
 ## Streaming privacy mode (OBS)
 
 While you're live, the page hides personal information. Tasks and the calendar are hidden, the weather

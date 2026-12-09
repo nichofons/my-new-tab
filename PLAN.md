@@ -246,6 +246,8 @@ then the chosen sync adapter (Phase 2b). More than one adapter can be added late
   2. Batch the new video IDs into `videos.list` (1 unit per 50 IDs) to read `liveBroadcastContent` and
      `liveStreamingDetails`, which separate **live now**, **upcoming** and regular uploads.
 - Sections: "Live now", "Upcoming", "New uploads (last 48 h)". Requires an API key from Google Cloud Console (free tier).
+- Built: without a key it still shows new uploads (handles resolved from the channel page, no live detection).
+  Channel IDs and URLs work as well as handles. Shorts are hidden unless `youtube.shorts` is on.
 
 ### 4.8 Anki: cards due
 Shows the total due today (new, learning and review, in Anki's own colors) with a per-deck breakdown.
@@ -322,7 +324,7 @@ my-new-tab/
 | **2b. Task sync** | Sync adapter for the chosen app (Todoist or MS To Do recommended) | 1 day |
 | **3. News** ✅ | RPS, PC Gamer, Automaton and Slate feeds, cache layer, category tabs, read state | 1 day |
 | **4. Twitch** ✅ | App token, live status for the hand-picked channel list | ½ day |
-| **5. YouTube** | Handle → ID lookup, RSS + `videos.list` live detection, live/upcoming/new sections | 1 day |
+| **5. YouTube** ✅ | Handle → ID lookup, RSS + `videos.list` live detection, live/upcoming/new sections | 1 day |
 | **6. Anki** | AnkiConnect setup, due-count widget with per-deck breakdown | ½ day |
 | **7. Polish** | Drag/resize layout, ~~settings UI (edit config in-page)~~ (done early: settings page with secrets), keyboard shortcuts, signed release build | 1–2 days |
 | **8. Extras** | Pick from the §4.9 backlog | ongoing |

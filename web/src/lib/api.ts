@@ -101,3 +101,5 @@ export const tasksApi = {
 
 export type TwitchData = S['TwitchData'];
 export type TwitchChannel = S['TwitchChannel'];
+export type YouTubeData = S['YouTubeData'];
+export type YouTubeVideo = S['YouTubeVideo'];

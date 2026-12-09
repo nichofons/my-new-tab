@@ -162,8 +162,22 @@
 
         <section id="youtube" class="card">
           <h2>YouTube</h2>
-          <p class="help">Channel handles like @SomeChannel. The YouTube card itself arrives in Phase 5.</p>
-          <StringList bind:items={draft.youtube.channels} placeholder="Add a handle" />
+          <p class="help">
+            Handles like @SomeChannel, channel IDs (UC…), or paste channel links. Live and upcoming streams need the
+            API key under Secrets; without it the card shows new uploads only.
+          </p>
+          <StringList bind:items={draft.youtube.channels} placeholder="Add a channel" />
+          <div class="grid yt">
+            <label class="field"
+              >Show uploads from the last (hours)<input
+                type="number"
+                min="1"
+                max="336"
+                bind:value={draft.youtube.recentHours}
+              /></label
+            >
+          </div>
+          <label class="check"><input type="checkbox" bind:checked={draft.youtube.shorts} /> Include Shorts</label>
         </section>
 
         <section id="privacy" class="card">
@@ -204,6 +218,12 @@
 </div>
 
 <style>
+  .yt {
+    margin: 14px 0 10px;
+    max-width: 260px;
+    grid-template-columns: 1fr;
+  }
+
   .page {
     max-width: 1040px;
     margin: 0 auto;

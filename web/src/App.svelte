@@ -8,6 +8,7 @@
   import Tasks from './widgets/Tasks.svelte';
   import Twitch from './widgets/Twitch.svelte';
   import Weather from './widgets/Weather.svelte';
+  import YouTube from './widgets/YouTube.svelte';
   import { connection } from './lib/connection.svelte';
 
   const widgets = $derived(connection.data?.widgets);
@@ -54,6 +55,12 @@
       {#if placeholders}<HiddenCard title="Twitch" />{/if}
     {:else}
       <Twitch entry={widgets?.twitch} />
+    {/if}
+
+    {#if widgets?.youtube?.hidden}
+      {#if placeholders}<HiddenCard title="YouTube" />{/if}
+    {:else}
+      <YouTube entry={widgets?.youtube} />
     {/if}
 
     {#if widgets?.news?.hidden}

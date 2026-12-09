@@ -21,3 +21,22 @@ export function compactCount(n: number): string {
   if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, '')}K`;
   return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
 }
+
+/** A video's length: "0:45", "12:05", "1:02:03". */
+export function duration(seconds: number | null | undefined): string {
+  if (!seconds) return '';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+/** Time until a scheduled start: "in 25 min", "in 3 h", "in 2 d"; "any minute" once it's due. */
+export function until(iso: string | null | undefined, now: number = Date.now()): string {
+  if (!iso) return '';
+  const m = Math.round((Date.parse(iso) - now) / 60_000);
+  if (m <= 1) return 'any minute';
+  if (m < 60) return `in ${m} min`;
+  if (m < 48 * 60) return `in ${Math.round(m / 60)} h`;
+  return `in ${Math.round(m / 1440)} d`;
+}
