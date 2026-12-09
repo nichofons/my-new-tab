@@ -52,7 +52,7 @@ go wherever the columns are shortest, so short cards don't leave gaps.
 To rearrange, click the layout button in the top right (next to the gear) or press **E**. Drag a card to move
 it, and drag its right edge to make it 1–3 columns wide. Changes save when you let go, and other open tabs pick
 them up. **Reset to automatic** forgets the arrangement for the current column count. The bookmark groups share
-one card, three columns wide by default.
+one card, three columns wide by default, as one grid of icons.
 While arranging, drag a bookmark's icon to put it somewhere else, including into another group: the group names
 show then, with whether each is shown or hidden while you stream. Drag anywhere else on the card to move the card.
 

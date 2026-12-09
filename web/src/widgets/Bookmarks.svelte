@@ -1,7 +1,7 @@
 <script lang="ts">
-  // All bookmark groups in one wide card, side by side and unlabelled; each group gets width in proportion to its
-  // links and wraps onto its own row when the card is narrow. In arrange mode (E) the icons can be dragged into a
-  // new order, including into another group; the rest of the card still moves the card.
+  // All bookmarks in one wide card, as a single grid with no breaks between groups. In arrange mode (E) the groups
+  // show and the icons can be dragged into a new order, including into another group; the rest of the card still
+  // moves the card.
   import Card from '../components/Card.svelte';
   import { HttpError, SERVER, type BookmarkGroup } from '../lib/api';
   import { settingsApi } from '../lib/settings';
@@ -77,44 +77,54 @@
   }
 </script>
 
-{#if shown.length}
-  <Card title={editing ? 'Bookmarks · drag icons to reorder' : undefined}>
+{#snippet link(tile: BookmarkGroup['tiles'][number])}
+  <a
+    href={tile.url}
+    title={editing ? `Drag to move ${tile.name}` : tile.url}
+    draggable={editing ? 'true' : undefined}
+    ondragstart={(e) => (editing ? start(e, tile.url) : undefined)}
+    ondragend={finish}
+    onclick={(e) => editing && e.preventDefault()}
+  >
+    {#if broken[tile.domain]}
+      <span class="icon letter">{tile.name.slice(0, 1).toUpperCase()}</span>
+    {:else}
+      <img
+        class="icon"
+        src="{SERVER}/api/favicon/{tile.domain}"
+        alt=""
+        width="32"
+        height="32"
+        loading="lazy"
+        draggable="false"
+        onerror={() => (broken[tile.domain] = true)}
+      />
+    {/if}
+    <span class="name">{tile.name}</span>
+  </a>
+{/snippet}
+
+{#if shown.length && !editing}
+  <!-- Day to day: one unbroken grid of icons, groups and all. -->
+  <Card>
+    <ul>
+      {#each shown.flatMap((g) => g.tiles) as tile (tile.url)}
+        <li>{@render link(tile)}</li>
+      {/each}
+    </ul>
+    {#if failed}<p class="failed">{failed}</p>{/if}
+  </Card>
+{:else if shown.length}
+  <!-- Arranging: the groups show, since the group a link lands in decides if it shows while you stream. -->
+  <Card title="Bookmarks · drag icons to reorder">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="groups" class:editing ondragover={(e) => dragging && e.preventDefault()} ondrop={(e) => e.preventDefault()}>
+    <div class="groups editing" ondragover={(e) => dragging && e.preventDefault()} ondrop={(e) => e.preventDefault()}>
       {#each shown as group (group.name)}
         <section style:flex="{group.tiles.length} 1 {Math.min(Math.max(group.tiles.length, 2), 3) * 96}px">
-          {#if editing}
-            <!-- Only while arranging: which group a link lands in decides if it shows while you stream. -->
-            <h3>{group.name} <span class:safe={group.safeOnStream}>{group.safeOnStream ? 'shown on stream' : 'hidden on stream'}</span></h3>
-          {/if}
+          <h3>{group.name} <span class:safe={group.safeOnStream}>{group.safeOnStream ? 'shown on stream' : 'hidden on stream'}</span></h3>
           <ul ondragover={(e) => overGroup(e, group.name)}>
             {#each group.tiles as tile (tile.url)}
-              <li class:lifted={dragging === tile.url} ondragover={(e) => overTile(e, tile.url)}>
-                <a
-                  href={tile.url}
-                  title={editing ? `Drag to move ${tile.name}` : tile.url}
-                  draggable={editing ? 'true' : undefined}
-                  ondragstart={(e) => (editing ? start(e, tile.url) : undefined)}
-                  ondragend={finish}
-                  onclick={(e) => editing && e.preventDefault()}
-                >
-                  {#if broken[tile.domain]}
-                    <span class="icon letter">{tile.name.slice(0, 1).toUpperCase()}</span>
-                  {:else}
-                    <img
-                      class="icon"
-                      src="{SERVER}/api/favicon/{tile.domain}"
-                      alt=""
-                      width="32"
-                      height="32"
-                      loading="lazy"
-                      draggable="false"
-                      onerror={() => (broken[tile.domain] = true)}
-                    />
-                  {/if}
-                  <span class="name">{tile.name}</span>
-                </a>
-              </li>
+              <li class:lifted={dragging === tile.url} ondragover={(e) => overTile(e, tile.url)}>{@render link(tile)}</li>
             {/each}
           </ul>
         </section>
