@@ -30,7 +30,9 @@
     "channels": ["example_channel_1", "example_channel_2"]
   },
   "youtube": {
-    "channels": ["@ExampleHandle1", "@ExampleHandle2"]
+    "channels": ["@ExampleHandle1", "@ExampleHandle2"],
+    "recentHours": 48,
+    "shorts": false
   },
   "tasks": {
     "localList": { "enabled": true, "name": "Local" },

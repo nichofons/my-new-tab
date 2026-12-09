@@ -87,8 +87,10 @@ class TwitchConfig(_Section):
 
 
 class YouTubeConfig(_Section):
-    # Channel handles, e.g. "@SomeChannel".
+    # Channel handles ("@SomeChannel"), channel IDs ("UC…") or channel URLs.
     channels: list[str] = []
+    recentHours: int = Field(default=48, ge=1, le=24 * 14)  # how far back "New uploads" goes
+    shorts: bool = False  # include Shorts in new uploads
 
 
 PrivacyLevel = Literal["public", "redact", "hide"]
@@ -159,7 +161,7 @@ SECRETS: list[Secret] = [
     Secret(key="OBS_WEBSOCKET_PASSWORD", label="WebSocket password", group="OBS",
            help="OBS → Tools → WebSocket Server Settings → Show Connect Info."),
     Secret(key="YOUTUBE_API_KEY", label="API key", group="YouTube",
-           help="YouTube Data API v3 key from Google Cloud Console (used from Phase 5).",
+           help="YouTube Data API v3 key from Google Cloud Console. Without it, only new uploads show (no live or upcoming).",
            url="https://console.cloud.google.com/apis/credentials"),
     Secret(key="TODOIST_API_TOKEN", label="API token", group="Todoist",
            help="Todoist → Settings → Integrations → Developer (used once task sync is built).",

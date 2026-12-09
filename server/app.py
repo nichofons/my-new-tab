@@ -25,6 +25,7 @@ from .routes_news import router as news_router
 from .routes_settings import router as settings_router
 from .routes_tasks import router as tasks_router
 from .routes_twitch import router as twitch_router
+from .routes_youtube import router as youtube_router
 from .tasks import TaskStore
 from .widgets import all_widgets
 from .widgets.base import Widget, WidgetContext
@@ -111,6 +112,7 @@ app = FastAPI(title="My New Tab", version=__version__, lifespan=lifespan)
 app.include_router(tasks_router)
 app.include_router(news_router)
 app.include_router(twitch_router)
+app.include_router(youtube_router)
 app.include_router(settings_router)
 
 

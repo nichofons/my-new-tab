@@ -8,7 +8,8 @@ from .news import NewsWidget
 from .tasks import TasksWidget
 from .twitch import TwitchWidget
 from .weather import WeatherWidget
+from .youtube import YouTubeWidget
 
 
 def all_widgets() -> list[Widget]:
-    return [WeatherWidget(), TasksWidget(), BookmarksWidget(), NewsWidget(), TwitchWidget()]
+    return [WeatherWidget(), TasksWidget(), BookmarksWidget(), NewsWidget(), TwitchWidget(), YouTubeWidget()]

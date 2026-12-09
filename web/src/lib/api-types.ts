@@ -174,6 +174,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/youtube/thumb/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thumb
+         * @description A video's thumbnail. Live streams get the frame YouTube keeps refreshing.
+         */
+        get: operations["thumb_api_youtube_thumb__video_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/youtube/avatar/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avatar */
+        get: operations["avatar_api_youtube_avatar__channel_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -1031,6 +1068,7 @@ export interface components {
             bookmarks: components["schemas"]["WidgetEntry_BookmarksData_"];
             news: components["schemas"]["WidgetEntry_NewsData_"];
             twitch: components["schemas"]["WidgetEntry_TwitchData_"];
+            youtube: components["schemas"]["WidgetEntry_YouTubeData_"];
         };
         /** WidgetEntry */
         WidgetEntry: {
@@ -1147,6 +1185,25 @@ export interface components {
              */
             hidden: boolean;
         };
+        /** WidgetEntry[YouTubeData] */
+        WidgetEntry_YouTubeData_: {
+            data?: components["schemas"]["YouTubeData"] | null;
+            /** Updatedat */
+            updatedAt?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
         /** WidgetInfo */
         WidgetInfo: {
             /** Id */
@@ -1157,6 +1214,15 @@ export interface components {
              */
             privacy: "public" | "redact" | "hide";
         };
+        /** YouTubeChannel */
+        YouTubeChannel: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Avatar */
+            avatar?: string | null;
+        };
         /** YouTubeConfig */
         YouTubeConfig: {
             /**
@@ -1164,8 +1230,81 @@ export interface components {
              * @default []
              */
             channels: string[];
+            /**
+             * Recenthours
+             * @default 48
+             */
+            recentHours: number;
+            /**
+             * Shorts
+             * @default false
+             */
+            shorts: boolean;
         } & {
             [key: string]: unknown;
+        };
+        /** YouTubeData */
+        YouTubeData: {
+            /** Live */
+            live: components["schemas"]["YouTubeVideo"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["YouTubeVideo"][];
+            /** Recent */
+            recent: components["schemas"]["YouTubeVideo"][];
+            /** Channels */
+            channels: components["schemas"]["YouTubeChannel"][];
+            /**
+             * Setupneeded
+             * @default false
+             */
+            setupNeeded: boolean;
+            /**
+             * Unknown
+             * @default []
+             */
+            unknown: string[];
+            /**
+             * Failed
+             * @default []
+             */
+            failed: string[];
+        };
+        /** YouTubeVideo */
+        YouTubeVideo: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Channelid */
+            channelId: string;
+            /** Channel */
+            channel: string;
+            /**
+             * Published
+             * Format: date-time
+             */
+            published: string;
+            /** Thumbnail */
+            thumbnail: string;
+            /**
+             * Status
+             * @default video
+             * @enum {string}
+             */
+            status: "live" | "upcoming" | "video";
+            /** Scheduledstart */
+            scheduledStart?: string | null;
+            /** Startedat */
+            startedAt?: string | null;
+            /** Viewers */
+            viewers?: number | null;
+            /** Duration */
+            duration?: number | null;
+            /**
+             * Short
+             * @default false
+             */
+            short: boolean;
         };
         /** _Section */
         _Section: {
@@ -1497,6 +1636,70 @@ export interface operations {
             header?: never;
             path: {
                 login: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/*": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    thumb_api_youtube_thumb__video_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/*": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    avatar_api_youtube_avatar__channel_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
             };
             cookie?: never;
         };
