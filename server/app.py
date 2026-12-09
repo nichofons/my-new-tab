@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import json
-import os
 import time
 from contextlib import asynccontextmanager
 from typing import Generic, Optional, TypeVar
@@ -21,9 +19,10 @@ from .config import PORT, PrivacyLevel, load_config, obs_password
 from .db import connect
 from .events import EventBus
 from .favicons import Favicons, domain_of
-from .obs import ObsWatcher
+from .obs import start_watcher, stop_watcher
 from .privacy import ManualMode, PrivacyInfo, PrivacyState
 from .routes_news import router as news_router
+from .routes_settings import router as settings_router
 from .routes_tasks import router as tasks_router
 from .routes_twitch import router as twitch_router
 from .tasks import TaskStore
@@ -99,15 +98,11 @@ async def lifespan(app: FastAPI):
     app.state.bus = EventBus()
     app.state.privacy = PrivacyState(conn, app.state.config.privacy, app.state.bus)
     app.state.tasks = TaskStore(conn)
-    obs_cfg = app.state.config.privacy.obs
-    watcher = None
-    if obs_cfg.enabled and os.environ.get("NEWTAB_OBS") != "off":  # tests turn it off
-        watcher = asyncio.create_task(ObsWatcher(app.state.privacy, obs_cfg, obs_password()).run())
+    app.state.widgets = WIDGETS
+    app.state.background = set()  # keeps background tasks referenced until they finish
+    app.state.obs_task = start_watcher(app.state.privacy, app.state.config.privacy.obs, obs_password())
     yield
-    if watcher:
-        watcher.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await watcher
+    await stop_watcher(app.state.obs_task)
     await http.aclose()
     conn.close()
 
@@ -116,6 +111,7 @@ app = FastAPI(title="My New Tab", version=__version__, lifespan=lifespan)
 app.include_router(tasks_router)
 app.include_router(news_router)
 app.include_router(twitch_router)
+app.include_router(settings_router)
 
 
 @app.middleware("http")
@@ -132,7 +128,7 @@ async def guard(request: Request, call_next):
         response = await call_next(request)
     if origin:
         response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE"
         response.headers["Access-Control-Allow-Headers"] = "Content-Type"
         response.headers["Vary"] = "Origin"
     return response
@@ -178,6 +174,7 @@ async def events(request: Request) -> StreamingResponse:
 
     `privacy`: the full privacy state, on connect and whenever it changes.
     `tasks`: tasks changed in some tab; carries no task data, the page refetches.
+    `config`: settings were saved and widgets refetched; the page reloads its data.
     """
     state: PrivacyState = request.app.state.privacy
     bus: EventBus = request.app.state.bus

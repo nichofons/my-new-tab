@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from server import db
 from server.app import app
-from server.config import PORT, ROOT
+from server.config import PORT, SECRETS
 from server.widgets.weather import API as WEATHER_API
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -25,13 +25,16 @@ FAILING_FEED = "https://automaton-media.com/en/feed/"
 
 
 @pytest.fixture(autouse=True)
-def example_config(monkeypatch):
-    """Tests always use config.example.json, never your own config.json."""
-    monkeypatch.setattr("server.config.config_path", lambda: ROOT / "config.example.json")
-    # ...and never your .env: no real secrets, and Twitch starts out not set up.
+def example_config(monkeypatch, tmp_path):
+    """Tests start from config.example.json, never your own config.json or .env.
+
+    Saving settings writes config.json and .env in a throwaway folder; secrets start out unset.
+    """
+    monkeypatch.setattr("server.config.OWN_CONFIG", tmp_path / "config.json")
+    monkeypatch.setattr("server.config.ENV_FILE", tmp_path / ".env")
     monkeypatch.setattr("server.config.load_dotenv", lambda *a, **k: None)
-    for name in ("TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET", "OBS_WEBSOCKET_PASSWORD"):
-        monkeypatch.delenv(name, raising=False)
+    for s in SECRETS:
+        monkeypatch.setenv(s.key, "")  # recorded, so values a test sets are undone afterwards
 
 
 def mock_feeds(mock: respx.MockRouter) -> None:

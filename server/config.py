@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Optional
+from zoneinfo import ZoneInfo
 
-from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field
+from dotenv import load_dotenv, set_key
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+OWN_CONFIG = ROOT / "config.json"  # yours, git-ignored; written by the settings page
+EXAMPLE_CONFIG = ROOT / "config.example.json"
+ENV_FILE = ROOT / ".env"  # secrets, git-ignored
+ENV_EXAMPLE = ROOT / ".env.example"
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("NEWTAB_PORT", "7777"))
@@ -22,6 +28,14 @@ class _Section(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
+def _check_zone(v: str) -> str:
+    try:
+        ZoneInfo(v)
+    except Exception:
+        raise ValueError(f"unknown time zone {v!r} (use a name like America/Los_Angeles)") from None
+    return v
+
+
 class WeatherUnits(_Section):
     temperature: str = "fahrenheit"
     wind: str = "mph"
@@ -30,10 +44,12 @@ class WeatherUnits(_Section):
 
 class WeatherConfig(_Section):
     name: str = "Seattle"
-    latitude: float = 47.6062
-    longitude: float = -122.3321
+    latitude: float = Field(default=47.6062, ge=-90, le=90)
+    longitude: float = Field(default=-122.3321, ge=-180, le=180)
     timezone: str = "America/Los_Angeles"
     units: WeatherUnits = Field(default_factory=WeatherUnits)
+
+    _zone = field_validator("timezone")(_check_zone)
 
 
 class Bookmark(BaseModel):
@@ -68,6 +84,11 @@ class TwitchConfig(_Section):
     channels: list[str] = []
 
 
+class YouTubeConfig(_Section):
+    # Channel handles, e.g. "@SomeChannel".
+    channels: list[str] = []
+
+
 PrivacyLevel = Literal["public", "redact", "hide"]
 ObsTrigger = Literal["streaming", "recording", "virtualcam"]
 
@@ -97,16 +118,75 @@ class Config(_Section):
     bookmarks: list[BookmarkGroup] = []
     news: NewsConfig = Field(default_factory=NewsConfig)
     twitch: TwitchConfig = Field(default_factory=TwitchConfig)
-    youtube: _Section = Field(default_factory=_Section)
+    youtube: YouTubeConfig = Field(default_factory=YouTubeConfig)
     tasks: _Section = Field(default_factory=_Section)
     anki: _Section = Field(default_factory=_Section)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
 
+    _zone = field_validator("timezone")(_check_zone)
+
 
 def config_path() -> Path:
     """config.json is your own (git-ignored) copy; the example is used until you create it."""
-    own = ROOT / "config.json"
-    return own if own.exists() else ROOT / "config.example.json"
+    return OWN_CONFIG if OWN_CONFIG.exists() else EXAMPLE_CONFIG
+
+
+def save_config(cfg: Config) -> None:
+    """Write config.json (creating it if you were still on the example), replacing it in one step."""
+    tmp = OWN_CONFIG.with_suffix(".json.tmp")
+    text = json.dumps(cfg.model_dump(mode="json"), indent=2, ensure_ascii=False)
+    tmp.write_text(text + "\n", encoding="utf-8")
+    tmp.replace(OWN_CONFIG)
+
+
+class Secret(BaseModel):
+    key: str
+    label: str
+    group: str
+    help: str
+    url: Optional[str] = None
+
+
+#: The secrets the settings page can set. Values live only in .env and the server's environment.
+SECRETS: list[Secret] = [
+    Secret(key="TWITCH_CLIENT_ID", label="Client ID", group="Twitch",
+           help="From your app at dev.twitch.tv. Redirect URL: http://localhost:7777/api/twitch/callback",
+           url="https://dev.twitch.tv/console/apps"),
+    Secret(key="TWITCH_CLIENT_SECRET", label="Client secret", group="Twitch",
+           help="Made with \"New Secret\" on the same app page.", url="https://dev.twitch.tv/console/apps"),
+    Secret(key="OBS_WEBSOCKET_PASSWORD", label="WebSocket password", group="OBS",
+           help="OBS → Tools → WebSocket Server Settings → Show Connect Info."),
+    Secret(key="YOUTUBE_API_KEY", label="API key", group="YouTube",
+           help="YouTube Data API v3 key from Google Cloud Console (used from Phase 5).",
+           url="https://console.cloud.google.com/apis/credentials"),
+    Secret(key="TODOIST_API_TOKEN", label="API token", group="Todoist",
+           help="Todoist → Settings → Integrations → Developer (used once task sync is built).",
+           url="https://app.todoist.com/app/settings/integrations/developer"),
+]
+SECRET_KEYS = {s.key for s in SECRETS}
+_SECRET_VALUE = re.compile(r"^[!-~]*$")  # printable ASCII, no spaces or line breaks
+
+
+def secret_is_set(key: str) -> bool:
+    return bool(os.environ.get(key, "").strip())
+
+
+def check_secret(key: str, value: str) -> None:
+    """Raise ValueError if `value` can't be stored for `key` (it must fit on one .env line, unquoted)."""
+    if key not in SECRET_KEYS:
+        raise ValueError(f"Unknown secret: {key}")
+    if len(value) > 500 or not _SECRET_VALUE.match(value):
+        raise ValueError(f"{key}: use printable characters only, without spaces or line breaks")
+
+
+def set_secret(key: str, value: str) -> None:
+    """Store one secret in .env (made from .env.example the first time) and in this process. "" clears it."""
+    check_secret(key, value)
+    if not ENV_FILE.exists():
+        template = ENV_EXAMPLE.read_text(encoding="utf-8") if ENV_EXAMPLE.exists() else ""
+        ENV_FILE.write_text(template, encoding="utf-8")
+    set_key(ENV_FILE, key, value, quote_mode="never")
+    os.environ[key] = value
 
 
 def obs_password() -> str:
@@ -122,6 +202,6 @@ def twitch_credentials() -> tuple[str, str] | None:
 
 
 def load_config() -> Config:
-    load_dotenv(ROOT / ".env")
+    load_dotenv(ENV_FILE)
     with config_path().open(encoding="utf-8") as f:
         return Config.model_validate(json.load(f))

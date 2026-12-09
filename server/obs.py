@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import logging
+import os
 from typing import Optional
 
 from websockets.asyncio.client import connect
@@ -151,3 +153,17 @@ class ObsWatcher:
             live = is_live(d.get("eventData", {}))
             log.info("OBS %s → %s", output, "live" if live else "stopped")
             self.state.set_output(output, live)
+
+
+def start_watcher(state: PrivacyState, config: ObsConfig, password: str) -> Optional[asyncio.Task]:
+    """Start watching OBS, if it's enabled. Tests turn it off with NEWTAB_OBS=off."""
+    if not config.enabled or os.environ.get("NEWTAB_OBS") == "off":
+        return None
+    return asyncio.create_task(ObsWatcher(state, config, password).run())
+
+
+async def stop_watcher(task: Optional[asyncio.Task]) -> None:
+    if task:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task

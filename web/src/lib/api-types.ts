@@ -174,6 +174,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Config
+         * @description Replace config.json with `body` (already checked against the schema) and apply it.
+         */
+        put: operations["put_config_api_settings_config_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Secrets
+         * @description Set or clear secrets in .env. Nothing is written unless every value is acceptable.
+         */
+        put: operations["put_secrets_api_settings_secrets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/geocode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Geocode
+         * @description Places matching `q`, for picking the weather location.
+         */
+        get: operations["geocode_api_settings_geocode_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -245,6 +322,7 @@ export interface paths {
          *
          *     `privacy`: the full privacy state, on connect and whenever it changes.
          *     `tasks`: tasks changed in some tab; carries no task data, the page refetches.
+         *     `config`: settings were saved and widgets refetched; the page reloads its data.
          */
         get: operations["events_api_events_get"];
         put?: never;
@@ -299,6 +377,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Bookmark */
+        Bookmark: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** BookmarkGroup */
+        BookmarkGroup: {
+            /** Group */
+            group: string;
+            /**
+             * Safeonstream
+             * @default false
+             */
+            safeOnStream: boolean;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["Bookmark"][];
+        };
         /** BookmarksData */
         BookmarksData: {
             /** Groups */
@@ -322,6 +422,33 @@ export interface components {
         CompleteResult: {
             task: components["schemas"]["Task"];
             next?: components["schemas"]["Task"] | null;
+        };
+        /** Config */
+        Config: {
+            /**
+             * Theme
+             * @default dark
+             */
+            theme: string;
+            /**
+             * Timezone
+             * @default America/Los_Angeles
+             */
+            timezone: string;
+            weather?: components["schemas"]["WeatherConfig"];
+            /**
+             * Bookmarks
+             * @default []
+             */
+            bookmarks: components["schemas"]["BookmarkGroup"][];
+            news?: components["schemas"]["NewsConfig"];
+            twitch?: components["schemas"]["TwitchConfig"];
+            youtube?: components["schemas"]["YouTubeConfig"];
+            tasks?: components["schemas"]["_Section"];
+            anki?: components["schemas"]["_Section"];
+            privacy?: components["schemas"]["PrivacyConfig"];
+        } & {
+            [key: string]: unknown;
         };
         /** Current */
         Current: {
@@ -413,6 +540,26 @@ export interface components {
              */
             mode: "auto" | "on" | "off";
         };
+        /** NewsConfig */
+        NewsConfig: {
+            /**
+             * Tabs
+             * @default []
+             */
+            tabs: components["schemas"]["NewsTab"][];
+            /**
+             * Maxpertab
+             * @default 60
+             */
+            maxPerTab: number;
+            /**
+             * Maxagedays
+             * @default 14
+             */
+            maxAgeDays: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** NewsData */
         NewsData: {
             /** Tabs */
@@ -423,12 +570,54 @@ export interface components {
              */
             failing: string[];
         };
+        /** NewsFeed */
+        NewsFeed: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** NewsTab */
+        NewsTab: {
+            /** Name */
+            name: string;
+            /**
+             * Feeds
+             * @default []
+             */
+            feeds: components["schemas"]["NewsFeed"][];
+        };
         /** NewsTabData */
         NewsTabData: {
             /** Name */
             name: string;
             /** Stories */
             stories: components["schemas"]["Story"][];
+        };
+        /** ObsConfig */
+        ObsConfig: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Host
+             * @default 127.0.0.1
+             */
+            host: string;
+            /**
+             * Port
+             * @default 4455
+             */
+            port: number;
+            /**
+             * Triggers
+             * @default [
+             *       "streaming"
+             *     ]
+             */
+            triggers: ("streaming" | "recording" | "virtualcam")[];
         };
         /** ObsStatus */
         ObsStatus: {
@@ -461,6 +650,41 @@ export interface components {
             priority: 0 | 1 | 2 | 3;
             /** Repeat */
             repeat?: ("daily" | "weekdays" | "weekly" | "monthly" | "yearly") | null;
+        };
+        /** Place */
+        Place: {
+            /** Name */
+            name: string;
+            /** Region */
+            region: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Timezone */
+            timezone: string;
+        };
+        /** PrivacyConfig */
+        PrivacyConfig: {
+            obs?: components["schemas"]["ObsConfig"];
+            /**
+             * Showindicator
+             * @default true
+             */
+            showIndicator: boolean;
+            /**
+             * Hiddenwidgets
+             * @default placeholder
+             * @enum {string}
+             */
+            hiddenWidgets: "placeholder" | "remove";
+            /**
+             * Widgets
+             * @default {}
+             */
+            widgets: {
+                [key: string]: "public" | "redact" | "hide";
+            };
         };
         /** PrivacyInfo */
         PrivacyInfo: {
@@ -500,12 +724,44 @@ export interface components {
              */
             read: boolean;
         };
+        /** SecretInfo */
+        SecretInfo: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Group */
+            group: string;
+            /** Help */
+            help: string;
+            /** Url */
+            url?: string | null;
+            /** Set */
+            set: boolean;
+        };
+        /** SecretsUpdate */
+        SecretsUpdate: {
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+        };
         /** ServerInfo */
         ServerInfo: {
             /** Version */
             version: string;
             /** Time */
             time: number;
+        };
+        /** Settings */
+        Settings: {
+            config: components["schemas"]["Config"];
+            /** File */
+            file: string;
+            /** Secrets */
+            secrets: components["schemas"]["SecretInfo"][];
+            /** Widgets */
+            widgets: components["schemas"]["WidgetInfo"][];
         };
         /** Story */
         Story: {
@@ -664,6 +920,16 @@ export interface components {
             /** Thumbnail */
             thumbnail?: string | null;
         };
+        /** TwitchConfig */
+        TwitchConfig: {
+            /**
+             * Channels
+             * @default []
+             */
+            channels: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** TwitchData */
         TwitchData: {
             /** Channels */
@@ -701,6 +967,32 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** WeatherConfig */
+        WeatherConfig: {
+            /**
+             * Name
+             * @default Seattle
+             */
+            name: string;
+            /**
+             * Latitude
+             * @default 47.6062
+             */
+            latitude: number;
+            /**
+             * Longitude
+             * @default -122.3321
+             */
+            longitude: number;
+            /**
+             * Timezone
+             * @default America/Los_Angeles
+             */
+            timezone: string;
+            units?: components["schemas"]["WeatherUnits"];
+        } & {
+            [key: string]: unknown;
+        };
         /** WeatherData */
         WeatherData: {
             /** Location */
@@ -711,6 +1003,26 @@ export interface components {
             hourly: components["schemas"]["Hour"][];
             /** Daily */
             daily: components["schemas"]["Day"][];
+        };
+        /** WeatherUnits */
+        WeatherUnits: {
+            /**
+             * Temperature
+             * @default fahrenheit
+             */
+            temperature: string;
+            /**
+             * Wind
+             * @default mph
+             */
+            wind: string;
+            /**
+             * Precipitation
+             * @default inch
+             */
+            precipitation: string;
+        } & {
+            [key: string]: unknown;
         };
         /** WidgetEntries */
         WidgetEntries: {
@@ -834,6 +1146,30 @@ export interface components {
              * @default false
              */
             hidden: boolean;
+        };
+        /** WidgetInfo */
+        WidgetInfo: {
+            /** Id */
+            id: string;
+            /**
+             * Privacy
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+        };
+        /** YouTubeConfig */
+        YouTubeConfig: {
+            /**
+             * Channels
+             * @default []
+             */
+            channels: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** _Section */
+        _Section: {
+            [key: string]: unknown;
         };
     };
     responses: never;
@@ -1174,6 +1510,123 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                     "image/*": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
+    put_config_api_settings_config_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Config"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_secrets_api_settings_secrets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecretsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    geocode_api_settings_geocode_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"][];
                 };
             };
             /** @description Validation Error */
