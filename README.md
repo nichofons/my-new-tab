@@ -191,7 +191,8 @@ YouTube's expensive search. Handles are looked up once and remembered for a week
 ## Anki
 
 The Anki card shows the cards due today in Anki's colors (blue new, red learning, green review) and how many
-you've reviewed today; click it to open AnkiWeb. It reads them from Anki desktop through the
+you've reviewed today; click it to open AnkiWeb, or **Review now** to start reviewing in Anki desktop (with
+the first deck that has cards due). It reads them from Anki desktop through the
 [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on, so Anki has to be running:
 
 1. In Anki, *Tools → Add-ons → Get Add-ons…* and enter code `2055492159`. Restart Anki.

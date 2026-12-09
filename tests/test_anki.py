@@ -45,7 +45,7 @@ class FakeAnki:
                 error = "Gui review is not currently active."
         elif action == "sync":
             error = self.sync_error
-        elif action == "guiDeckOverview":
+        elif action in ("guiDeckOverview", "guiDeckReview"):
             result = True
         else:
             error = "unsupported action"
@@ -164,3 +164,10 @@ def test_deck_names_when_anki_is_closed(client):
     client.mock.post(URL).mock(side_effect=httpx.ConnectError("refused"))
     r = client.get("/api/anki/decks", headers=EXT)
     assert r.status_code == 502 and "isn't running" in r.json()["detail"]
+
+
+def test_review_now_starts_with_the_first_deck_due(client, anki):
+    assert client.post("/api/anki/review", headers=EXT).status_code == 409  # nothing read yet
+    get(client)
+    assert client.post("/api/anki/review", headers=EXT).status_code == 204
+    assert anki.calls[-1] == {"action": "guiDeckReview", "version": 6, "params": {"name": "Japanese"}}

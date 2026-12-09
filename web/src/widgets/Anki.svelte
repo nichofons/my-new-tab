@@ -1,11 +1,22 @@
 <script lang="ts">
-  // Anki: cards due today, in Anki's colors, and how many you've reviewed. Click it to open AnkiWeb.
+  // Anki: cards due today, in Anki's colors, and how many you've reviewed. Click the totals to open AnkiWeb;
+  // "Review now" starts a review in Anki desktop.
   import Card from '../components/Card.svelte';
-  import type { Widgets } from '../lib/api';
+  import { ankiApi, HttpError, type Widgets } from '../lib/api';
 
   let { entry }: { entry: Widgets['anki'] | undefined } = $props();
 
   const data = $derived(entry?.data);
+  let problem = $state('');
+
+  async function review(): Promise<void> {
+    problem = '';
+    try {
+      await ankiApi.review();
+    } catch (e) {
+      problem = e instanceof HttpError ? e.message : "Couldn't reach the server.";
+    }
+  }
 </script>
 
 <!-- Before the first good read there's nothing to be stale, so the error is explained in the body instead. -->
@@ -34,10 +45,12 @@
           <span class="done">All caught up</span>
         {/if}
       </span>
-      {#if data.reviewedToday != null}
-        <span class="today">{data.reviewedToday} reviewed today</span>
-      {/if}
     </a>
+    <div class="below">
+      {#if data.reviewedToday != null}<span class="today">{data.reviewedToday} reviewed today</span>{/if}
+      {#if data.due}<button class="review" onclick={review}>Review now</button>{/if}
+    </div>
+    {#if problem}<p class="warn">{problem}</p>{/if}
     {#if data.syncError}<p class="warn">Sync failed: {data.syncError}</p>{/if}
     {#if data.unknown.length}<p class="warn">No such deck in Anki: {data.unknown.join(', ')}</p>{/if}
   {/if}
@@ -98,9 +111,28 @@
     color: var(--ok);
   }
 
+  .below {
+    display: flex;
+    align-items: baseline;
+    margin-top: 2px;
+  }
+
+  .review {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .review:hover {
+    text-decoration: underline;
+  }
+
   .today {
-    display: block;
-    margin: 2px 0 0;
     font-size: 0.78rem;
     color: var(--text-muted);
   }
