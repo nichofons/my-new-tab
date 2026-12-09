@@ -7,5 +7,8 @@ declare const browser:
           set(items: Record<string, unknown>): Promise<void>;
         };
       };
+      runtime?: {
+        sendNativeMessage?(application: string, message: unknown): Promise<unknown>;
+      };
     }
   | undefined;

@@ -214,8 +214,16 @@ virtual camera turn it on, and change each widget's level (`public`, `redact` or
 .\scripts\install-autostart.ps1
 ```
 
-This registers a hidden Task Scheduler task for your user. Logs go to `data\server.log`.
-To remove it, run `.\scripts\install-autostart.ps1 -Uninstall`.
+This registers a hidden Task Scheduler task for your user, so the server runs without a terminal window.
+Logs go to `data\server.log`. To remove it, run `.\scripts\install-autostart.ps1 -Uninstall`.
+
+It also registers a small helper with Firefox, so when the server is off the new tab (and the settings page)
+show a **Start server** button next to the "Offline" badge. The button asks the helper to run the scheduled task,
+then the page reconnects by itself. Firefox only lets the My New Tab extension use the helper, and the helper can
+only start the server. The button only appears in the installed extension, not on the `npx vite` dev page.
+
+To stop the server, end the task: `Stop-ScheduledTask -TaskName 'MyNewTab Server'`. During development,
+stop the task before running `.venv\Scripts\python -m server` in a terminal, since both use port 7777.
 
 ## Install the extension in your everyday Firefox
 

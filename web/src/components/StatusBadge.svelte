@@ -1,5 +1,6 @@
 <script lang="ts">
   import { connection } from '../lib/connection.svelte';
+  import StartServer from './StartServer.svelte';
   import { ago } from '../lib/time';
 
   // Re-render the "x min ago" text every 30 s.
@@ -18,6 +19,7 @@
       Server not reachable · retrying
     {/if}
   </button>
+  <StartServer onstarted={async () => (await connection.refresh(), connection.status === 'online')} />
 {:else if connection.status === 'connecting'}
   <span class="badge">Connecting…</span>
 {/if}

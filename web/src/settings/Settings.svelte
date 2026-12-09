@@ -3,6 +3,7 @@
   // The server applies both at once; open new tabs reload by themselves.
   import { HttpError, openEvents } from '../lib/api';
   import { saveConfig, settingsApi, type Cfg, type Settings } from '../lib/settings';
+  import StartServer from '../components/StartServer.svelte';
   import Anki from './Anki.svelte';
   import Bookmarks from './Bookmarks.svelte';
   import News from './News.svelte';
@@ -108,6 +109,7 @@
     <div class="state">
       <p>The server isn't reachable. Start it, then try again.</p>
       <button class="btn" onclick={load}>Try again</button>
+      <StartServer onstarted={async () => (await load(), status !== 'offline')} />
     </div>
   {:else if status === 'locked'}
     <div class="state">
