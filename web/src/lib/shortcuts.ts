@@ -6,7 +6,7 @@ export type Shortcut = { keys: string; does: string };
 export const SHORTCUTS: Shortcut[] = [
   { keys: '/', does: 'Search the web (!yt, !w… for other sites)' },
   { keys: 'T', does: 'Add a task' },
-  { keys: '1 – 9', does: 'Open a bookmark, counting across the bookmark cards' },
+  { keys: '1 – 9', does: 'Open a bookmark, counting across the groups' },
   { keys: 'E', does: 'Arrange cards' },
   { keys: 'R', does: 'Refresh everything now' },
   { keys: 'S', does: 'Open settings' },

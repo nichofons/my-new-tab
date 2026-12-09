@@ -17,6 +17,19 @@ export function columnsFor(width: number, gap: number): number {
 }
 
 /** The saved layout for `ids`, completed: cards it doesn't mention go at the end (in `ids` order), in auto columns. */
+/**
+ * Layouts saved while each bookmark group was its own card ("bookmarks:<group>") get one "bookmarks" card instead,
+ * where the first group card was, starting at the leftmost group's column.
+ */
+export function mergeBookmarks(saved: Item[] | undefined, span: number): Item[] | undefined {
+  if (!saved?.some((i) => i.id.startsWith('bookmarks:')) || saved.some((i) => i.id === 'bookmarks')) return saved;
+  const groups = saved.filter((i) => i.id.startsWith('bookmarks:'));
+  const cols = groups.map((i) => i.col).filter((c): c is number => c !== null);
+  const merged: Item = { id: 'bookmarks', col: cols.length ? Math.min(...cols) : null, span };
+  const first = saved.indexOf(groups[0]);
+  return saved.flatMap((i, n) => (n === first ? [merged] : i.id.startsWith('bookmarks:') ? [] : [i]));
+}
+
 export function complete(saved: Item[] | undefined, ids: string[], defaultSpan: (id: string) => number): Item[] {
   const wanted = new Set(ids);
   const out = (saved ?? []).filter((i) => wanted.has(i.id));

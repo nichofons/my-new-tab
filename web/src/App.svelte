@@ -15,7 +15,7 @@
   import YouTube from './widgets/YouTube.svelte';
   import { layoutApi, type WidgetId } from './lib/api';
   import { connection } from './lib/connection.svelte';
-  import { complete, type Item } from './lib/layout';
+  import { complete, mergeBookmarks, type Item } from './lib/layout';
   import { actionFor } from './lib/shortcuts';
 
   const widgets = $derived(connection.data?.widgets);
@@ -26,10 +26,10 @@
     tasks: 'Tasks', anki: 'Anki', bookmarks: 'Bookmarks',
     twitch: 'Twitch', youtube: 'YouTube', news: 'News',
   };
-  const SPANS: Record<string, number> = { news: 2 };
+  const SPANS: Record<string, number> = { bookmarks: 3, news: 2 };
   const span = (id: string) => SPANS[id] ?? 1;
 
-  // Each bookmark group is its own card: "bookmarks:<group>". With no group to show, one "bookmarks" card.
+  // All bookmark groups share one wide card.
   const groups = $derived(widgets?.bookmarks?.data?.groups ?? []);
   const bookmarksHidden = $derived(!!widgets?.bookmarks?.hidden || (!!privacy?.active && !groups.length));
 
@@ -44,8 +44,7 @@
   // Every card on the page, in the default order. Hidden ones leave a placeholder, or go when that's turned off.
   // The weather is in the header, not a card.
   const ids = $derived(
-    ['tasks', 'anki', 'bookmarks', 'twitch', 'youtube', 'news']
-      .flatMap((id) => (id === 'bookmarks' && !bookmarksHidden && groups.length ? groups.map((g) => `bookmarks:${g.name}`) : [id]))
+    ['bookmarks', 'tasks', 'anki', 'twitch', 'youtube', 'news']
       .filter((id) => id !== 'twitch' || twitchShown)
       .filter((id) => placeholders || !hidden(id)),
   );
@@ -53,7 +52,7 @@
   let cols = $state(1);
   let editing = $state(false);
   let saveError = $state('');
-  const saved = $derived(connection.data?.layout?.[String(cols)]);
+  const saved = $derived(mergeBookmarks(connection.data?.layout?.[String(cols)], span('bookmarks')));
   const items = $derived(complete(saved, ids, span));
 
   async function save(next: Item[]) {
@@ -66,12 +65,8 @@
     }
   }
 
-  // Bookmarks in the order their cards are laid out, for the number keys.
-  const tiles = $derived(
-    items
-      .filter((i) => i.id.startsWith('bookmarks:'))
-      .flatMap((i) => groups.find((g) => `bookmarks:${g.name}` === i.id)?.tiles ?? []),
-  );
+  // Bookmarks in the order they appear in the card, for the number keys.
+  const tiles = $derived(bookmarksHidden ? [] : groups.flatMap((g) => g.tiles));
 
   let help = $state(false);
 
@@ -116,11 +111,11 @@
 </script>
 
 {#snippet card(id: string)}
-  {#if id.startsWith('bookmarks')}
+  {#if id === 'bookmarks'}
     {#if bookmarksHidden}
       <HiddenCard title="Bookmarks" />
     {:else}
-      <Bookmarks group={groups.find((g) => `bookmarks:${g.name}` === id)} />
+      <Bookmarks {groups} />
     {/if}
   {:else if hidden(id)}
     <HiddenCard title={TITLES[id] ?? id} />

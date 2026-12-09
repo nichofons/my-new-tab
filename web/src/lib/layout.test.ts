@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnsFor, complete, freeze, move, place, resize, type Item } from './layout';
+import { columnsFor, complete, freeze, move, place, resize, type Item, mergeBookmarks } from './layout';
 
 const GAP = 16;
 
@@ -87,5 +87,27 @@ describe('move, freeze and resize', () => {
   it('resizes within the grid', () => {
     expect(resize(items, 'c', 3, 2)).toContainEqual({ id: 'c', col: 0, span: 2 });
     expect(resize(items, 'a', 0, 3)).toContainEqual({ id: 'a', col: 0, span: 1 });
+  });
+});
+
+describe('mergeBookmarks', () => {
+  it('turns group cards into one bookmarks card at the first one', () => {
+    const saved = [
+      { id: 'twitch', col: 0, span: 1 },
+      { id: 'bookmarks:Games', col: 2, span: 1 },
+      { id: 'anki', col: 4, span: 1 },
+      { id: 'bookmarks:Watch', col: 1, span: 1 },
+    ];
+    expect(mergeBookmarks(saved, 3)).toEqual([
+      { id: 'twitch', col: 0, span: 1 },
+      { id: 'bookmarks', col: 1, span: 3 },
+      { id: 'anki', col: 4, span: 1 },
+    ]);
+  });
+
+  it('leaves other layouts alone', () => {
+    const saved = [{ id: 'bookmarks', col: 0, span: 2 }];
+    expect(mergeBookmarks(saved, 3)).toBe(saved);
+    expect(mergeBookmarks(undefined, 3)).toBeUndefined();
   });
 });

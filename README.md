@@ -51,8 +51,8 @@ go wherever the columns are shortest, so short cards don't leave gaps.
 
 To rearrange, click the layout button in the top right (next to the gear) or press **E**. Drag a card to move
 it, and drag its right edge to make it 1–3 columns wide. Changes save when you let go, and other open tabs pick
-them up. **Reset to automatic** forgets the arrangement for the current column count. Each bookmark group is its
-own card.
+them up. **Reset to automatic** forgets the arrangement for the current column count. The bookmark groups share
+one card, three columns wide by default.
 
 Keyboard shortcuts (press **?** for the list):
 
@@ -60,7 +60,7 @@ Keyboard shortcuts (press **?** for the list):
 |---|---|
 | / | Search the web |
 | T | Add a task |
-| 1 – 9 | Open a bookmark, counting across the bookmark cards in layout order |
+| 1 – 9 | Open a bookmark, counting across the groups from the left |
 | E | Arrange cards |
 | R | Refresh everything now |
 | S | Open settings |

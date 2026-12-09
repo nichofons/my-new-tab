@@ -1,39 +1,46 @@
 <script lang="ts">
-  // One bookmark group as a card, or the "no bookmarks" card when there's no group. Each group is its own card
-  // in the layout.
+  // All bookmark groups in one wide card, side by side; each group gets width in proportion to its links and
+  // wraps onto its own row when the card is narrow.
   import Card from '../components/Card.svelte';
   import { SERVER, type BookmarkGroup } from '../lib/api';
 
-  let { group }: { group: BookmarkGroup | undefined } = $props();
+  let { groups }: { groups: BookmarkGroup[] } = $props();
 
   // Icons that failed to load fall back to a letter tile.
   let broken = $state<Record<string, boolean>>({});
 </script>
 
-{#if group}
-  <Card title={group.name}>
-    <ul>
-      {#each group.tiles as tile (tile.url)}
-        <li>
-          <a href={tile.url} title={tile.url}>
-            {#if broken[tile.domain]}
-              <span class="icon letter">{tile.name.slice(0, 1).toUpperCase()}</span>
-            {:else}
-              <img
-                class="icon"
-                src="{SERVER}/api/favicon/{tile.domain}"
-                alt=""
-                width="32"
-                height="32"
-                loading="lazy"
-                onerror={() => (broken[tile.domain] = true)}
-              />
-            {/if}
-            <span class="name">{tile.name}</span>
-          </a>
-        </li>
+{#if groups.length}
+  <Card title="Bookmarks">
+    <div class="groups">
+      {#each groups as group (group.name)}
+        <section style:flex="{group.tiles.length} 1 {Math.min(group.tiles.length, 3) * 96}px">
+          <h3>{group.name}</h3>
+          <ul>
+            {#each group.tiles as tile (tile.url)}
+              <li>
+                <a href={tile.url} title={tile.url}>
+                  {#if broken[tile.domain]}
+                    <span class="icon letter">{tile.name.slice(0, 1).toUpperCase()}</span>
+                  {:else}
+                    <img
+                      class="icon"
+                      src="{SERVER}/api/favicon/{tile.domain}"
+                      alt=""
+                      width="32"
+                      height="32"
+                      loading="lazy"
+                      onerror={() => (broken[tile.domain] = true)}
+                    />
+                  {/if}
+                  <span class="name">{tile.name}</span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </section>
       {/each}
-    </ul>
+    </div>
   </Card>
 {:else}
   <Card title="Bookmarks">
@@ -42,6 +49,25 @@
 {/if}
 
 <style>
+  .groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+  }
+
+  section {
+    min-width: 0;
+  }
+
+  h3 {
+    margin: 0 0 6px 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
   ul {
     list-style: none;
     margin: 0;
