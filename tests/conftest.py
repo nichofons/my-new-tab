@@ -28,6 +28,10 @@ FAILING_FEED = "https://automaton-media.com/en/feed/"
 def example_config(monkeypatch):
     """Tests always use config.example.json, never your own config.json."""
     monkeypatch.setattr("server.config.config_path", lambda: ROOT / "config.example.json")
+    # ...and never your .env: no real secrets, and Twitch starts out not set up.
+    monkeypatch.setattr("server.config.load_dotenv", lambda *a, **k: None)
+    for name in ("TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET", "OBS_WEBSOCKET_PASSWORD"):
+        monkeypatch.delenv(name, raising=False)
 
 
 def mock_feeds(mock: respx.MockRouter) -> None:

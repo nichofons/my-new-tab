@@ -2,20 +2,17 @@
 
 from __future__ import annotations
 
-import logging
 import re
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from .images import proxy_image
 from .widgets.base import WidgetContext
 from .widgets.news import image_url, mark_read
 
-log = logging.getLogger(__name__)
-
 router = APIRouter(prefix="/api/news", tags=["news"])
 
-MAX_IMAGE_BYTES = 5_000_000
 STORY_ID = re.compile(r"^[0-9a-f]{16}$")
 
 
@@ -43,14 +40,5 @@ async def image(story_id: str, request: Request) -> Response:
     url = image_url(c.db, story_id) if STORY_ID.match(story_id) else None
     if not url:
         raise HTTPException(404, "No image for this story")
-    try:
-        r = await c.http.get(url, timeout=10)
-        r.raise_for_status()
-    except Exception as exc:
-        log.info("news image %s failed: %s", url, exc)
-        raise HTTPException(502, "Couldn't fetch the image") from None
-    kind = r.headers.get("content-type", "").split(";")[0].strip()
-    if not kind.startswith("image/") or kind == "image/svg+xml" or len(r.content) > MAX_IMAGE_BYTES:
-        raise HTTPException(502, "Not a usable image")
     # The browser keeps it for a day; a story's image doesn't change.
-    return Response(r.content, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
+    return await proxy_image(c.http, url, max_age=86400)

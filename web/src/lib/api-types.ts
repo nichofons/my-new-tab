@@ -137,6 +137,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/twitch/thumb/{login}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thumb
+         * @description A live channel's preview frame. Twitch updates it every few minutes.
+         */
+        get: operations["thumb_api_twitch_thumb__login__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/twitch/avatar/{login}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avatar */
+        get: operations["avatar_api_twitch_avatar__login__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -594,6 +631,54 @@ export interface components {
             /** Domain */
             domain: string;
         };
+        /** TwitchChannel */
+        TwitchChannel: {
+            /** Login */
+            login: string;
+            /** Name */
+            name: string;
+            /** Avatar */
+            avatar?: string | null;
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Game
+             * @default
+             */
+            game: string;
+            /**
+             * Viewers
+             * @default 0
+             */
+            viewers: number;
+            /** Startedat */
+            startedAt?: string | null;
+            /** Thumbnail */
+            thumbnail?: string | null;
+        };
+        /** TwitchData */
+        TwitchData: {
+            /** Channels */
+            channels: components["schemas"]["TwitchChannel"][];
+            /**
+             * Setupneeded
+             * @default false
+             */
+            setupNeeded: boolean;
+            /**
+             * Unknown
+             * @default []
+             */
+            unknown: string[];
+        };
         /** Units */
         Units: {
             /** Temperature */
@@ -633,6 +718,7 @@ export interface components {
             tasks: components["schemas"]["WidgetEntry_TasksData_"];
             bookmarks: components["schemas"]["WidgetEntry_BookmarksData_"];
             news: components["schemas"]["WidgetEntry_NewsData_"];
+            twitch: components["schemas"]["WidgetEntry_TwitchData_"];
         };
         /** WidgetEntry */
         WidgetEntry: {
@@ -695,6 +781,25 @@ export interface components {
         /** WidgetEntry[TasksData] */
         WidgetEntry_TasksData_: {
             data?: components["schemas"]["TasksData"] | null;
+            /** Updatedat */
+            updatedAt?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
+        /** WidgetEntry[TwitchData] */
+        WidgetEntry_TwitchData_: {
+            data?: components["schemas"]["TwitchData"] | null;
             /** Updatedat */
             updatedAt?: number | null;
             /** Error */
@@ -992,6 +1097,70 @@ export interface operations {
             header?: never;
             path: {
                 story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/*": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    thumb_api_twitch_thumb__login__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                login: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/*": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    avatar_api_twitch_avatar__login__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                login: string;
             };
             cookie?: never;
         };

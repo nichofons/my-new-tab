@@ -63,6 +63,11 @@ class NewsConfig(_Section):
     maxAgeDays: int = Field(default=14, ge=1)  # older stories are dropped
 
 
+class TwitchConfig(_Section):
+    # Login names, as in twitch.tv/<login>. Full channel URLs and a leading @ are accepted too.
+    channels: list[str] = []
+
+
 PrivacyLevel = Literal["public", "redact", "hide"]
 ObsTrigger = Literal["streaming", "recording", "virtualcam"]
 
@@ -91,7 +96,7 @@ class Config(_Section):
     weather: WeatherConfig = Field(default_factory=WeatherConfig)
     bookmarks: list[BookmarkGroup] = []
     news: NewsConfig = Field(default_factory=NewsConfig)
-    twitch: _Section = Field(default_factory=_Section)
+    twitch: TwitchConfig = Field(default_factory=TwitchConfig)
     youtube: _Section = Field(default_factory=_Section)
     tasks: _Section = Field(default_factory=_Section)
     anki: _Section = Field(default_factory=_Section)
@@ -107,6 +112,13 @@ def config_path() -> Path:
 def obs_password() -> str:
     """The OBS WebSocket password, from .env (never from config.json, which may be shared)."""
     return os.environ.get("OBS_WEBSOCKET_PASSWORD", "")
+
+
+def twitch_credentials() -> tuple[str, str] | None:
+    """The Twitch app's client ID and secret from .env, or None if either is missing."""
+    cid = os.environ.get("TWITCH_CLIENT_ID", "").strip()
+    secret = os.environ.get("TWITCH_CLIENT_SECRET", "").strip()
+    return (cid, secret) if cid and secret else None
 
 
 def load_config() -> Config:

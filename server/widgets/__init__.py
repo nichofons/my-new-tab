@@ -6,8 +6,9 @@ from .base import Widget
 from .bookmarks import BookmarksWidget
 from .news import NewsWidget
 from .tasks import TasksWidget
+from .twitch import TwitchWidget
 from .weather import WeatherWidget
 
 
 def all_widgets() -> list[Widget]:
-    return [WeatherWidget(), TasksWidget(), BookmarksWidget(), NewsWidget()]
+    return [WeatherWidget(), TasksWidget(), BookmarksWidget(), NewsWidget(), TwitchWidget()]
