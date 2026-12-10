@@ -64,7 +64,6 @@
         {#each tabs as t (t.name)}
           <button role="tab" aria-selected={t === tab} class:active={t === tab} onclick={() => pick(t.name)}>
             {t.name}
-            {#if unread(t.stories)}<span class="count">{unread(t.stories)}</span>{/if}
           </button>
         {/each}
         {#if names.includes(YT)}
@@ -203,17 +202,6 @@
   .tabs button.active {
     background: var(--surface-hover);
     color: var(--text);
-  }
-
-  .count {
-    min-width: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--accent) 25%, transparent);
-    color: var(--accent);
-    font-size: 0.7rem;
-    font-weight: 600;
-    text-align: center;
   }
 
   .link {

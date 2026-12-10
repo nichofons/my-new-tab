@@ -49,7 +49,7 @@ Cards fill as many columns as fit the window: 3 at half of a 2560 px screen, 5 o
 count keeps its own arrangement, so each window size you use can look different. Until you arrange one, cards
 go wherever the columns are shortest, so short cards don't leave gaps.
 
-To rearrange, click the layout button in the top right (next to the gear) or press **E**. Drag a card to move
+To rearrange, click the layout button at the bottom right of the page (next to the gear) or press **E**. Drag a card to move
 it, and drag its right edge to make it 1–3 columns wide. Changes save when you let go, and other open tabs pick
 them up. **Reset to automatic** forgets the arrangement for the current column count. The bookmark groups share
 one card, three columns wide by default, as one grid of icons.
@@ -74,7 +74,7 @@ press F6.
 
 ## Settings
 
-The gear in the new tab's header (or Firefox's Add-ons page → My New Tab → Options) opens the settings page:
+The gear at the bottom right of the new tab (or Firefox's Add-ons page → My New Tab → Options) opens the settings page:
 
 - **Secrets**: API keys and passwords (Twitch, OBS, YouTube, Todoist), saved in `.env`. The page only shows
   whether each one is set; values are never read back.
@@ -219,7 +219,7 @@ To connect OBS (once):
 2. Click **Show Connect Info** and copy the server password.
 3. Put it in `.env` as `OBS_WEBSOCKET_PASSWORD=...`, then restart the server.
 
-Hover the shield button at the top right of the page to see OBS's connection status. Privacy mode turns
+Hover the shield button at the bottom right of the page to see OBS's connection status. Privacy mode turns
 on as soon as a stream starts. Under `privacy` in `config.json` you can also make recording or the
 virtual camera turn it on, and change each widget's level (`public`, `redact` or `hide`).
 
