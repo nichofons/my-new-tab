@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { columnsFor, complete, freeze, move, place, resize, type Item, mergeBookmarks, renameCard } from './layout';
+import { columnWidth, columnsFor, complete, freeze, move, place, resize, type Item, mergeBookmarks, renameCard } from './layout';
 
 const GAP = 16;
 
 describe('columnsFor', () => {
   it('fits your three window sizes', () => {
     // A 2560 px screen: half (1280), the narrower window (~2265) and full screen, minus 40 px padding each side.
-    expect(columnsFor(1280 - 80, GAP)).toBe(3);
-    expect(columnsFor(2265 - 80, GAP)).toBe(5);
-    expect(columnsFor(2560 - 80, GAP)).toBe(6);
+    expect(columnsFor(1280 - 80, GAP)).toBe(2);
+    expect(columnsFor(2285 - 14 - 80, GAP)).toBe(5); // a 2285 px window
+    expect(columnsFor(2560 - 80, GAP)).toBe(5);
     expect(columnsFor(300, GAP)).toBe(1);
-    expect(columnsFor(9000, GAP)).toBe(6);
+    expect(columnsFor(9000, GAP)).toBe(5);
+    expect(columnWidth(2560 - 80, GAP)).toBe(420); // no stretching: the rest is room at the sides
+    expect(columnWidth(300, GAP)).toBe(300);
   });
 });
 

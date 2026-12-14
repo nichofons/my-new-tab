@@ -45,7 +45,8 @@ To try things without touching your real data, point the server at a scratch dat
 
 ## Layout and shortcuts
 
-Cards fill as many columns as fit the window: 3 at half of a 2560 px screen, 5 or 6 when wider. Each column
+Columns are a fixed 420 px wide, up to 5 of them: 5 from a window about 2250 px wide (2 at half of a 2560 px
+screen). Room left over goes to the sides, so cards never stretch. News is three columns wide. Each column
 count keeps its own arrangement, so each window size you use can look different. Until you arrange one, cards
 go wherever the columns are shortest, so short cards don't leave gaps.
 

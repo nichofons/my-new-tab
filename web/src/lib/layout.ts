@@ -7,13 +7,18 @@
 export type Item = { id: string; col?: number | null; span: number };
 export type Placed = { id: string; col: number; span: number; y: number; h: number };
 
-export const MIN_COLUMN = 360; // px; a card narrower than this gets cramped
-export const MAX_COLUMNS = 6;
+export const COLUMN = 420; // px; columns keep this width, and room left over goes to the sides
+export const MAX_COLUMNS = 5;
 export const MAX_SPAN = 3;
 
-/** How many columns fit in `width` px with `gap` px between them: 3 at half of a 2560 px screen, 5–6 wider. */
+/** How many columns fit in `width` px with `gap` px between them: 2 at half of a 2560 px screen, 5 from ~2250 px. */
 export function columnsFor(width: number, gap: number): number {
-  return Math.max(1, Math.min(MAX_COLUMNS, Math.floor((width + gap) / (MIN_COLUMN + gap))));
+  return Math.max(1, Math.min(MAX_COLUMNS, Math.floor((width + gap) / (COLUMN + gap))));
+}
+
+/** The width of one column: always COLUMN, unless even one column doesn't fit. */
+export function columnWidth(width: number, gap: number): number {
+  return Math.max(0, Math.min(COLUMN, (width + gap) / columnsFor(width, gap) - gap));
 }
 
 /** The saved layout for `ids`, completed: cards it doesn't mention go at the end (in `ids` order), in auto columns. */

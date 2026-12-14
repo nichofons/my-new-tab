@@ -1,14 +1,15 @@
 <script lang="ts">
-  // The card grid: as many columns as fit, cards placed by lib/layout. In edit mode cards can be dragged to a new
+  // The card grid: as many fixed-width columns as fit (up to 5), centred, cards placed by lib/layout. In edit mode cards can be dragged to a new
   // spot and made wider or narrower by dragging their right edge; `onchange` gets the new layout when you let go.
   import type { Snippet } from 'svelte';
-  import { columnsFor, freeze, move, place, resize, type Item, type Placed } from '../lib/layout';
+  import { columnWidth, columnsFor, freeze, move, place, resize, type Item, type Placed } from '../lib/layout';
 
   let {
     items,
     editing = false,
     gap = 16,
     cols = $bindable(1),
+    inner = $bindable(0),
     card,
     onchange,
   }: {
@@ -16,19 +17,21 @@
     editing?: boolean;
     gap?: number;
     cols?: number;
+    inner?: number; // the grid's own width, so the page can line up with it
     card: Snippet<[string]>;
     onchange: (items: Item[]) => void;
   } = $props();
 
-  let width = $state(0);
+  let width = $state(0); // the room there is; the grid itself is `inner` wide, centred in it
   let heights = $state<Record<string, number>>({});
   let ready = $state(false); // first placement done: from then on, cards glide to new spots
 
+  const colWidth = $derived(columnWidth(width, gap));
+  const step = $derived(colWidth + gap); // one column plus one gap
   $effect(() => {
     cols = columnsFor(width, gap);
+    inner = Math.max(0, cols * step - gap);
   });
-  const step = $derived((width + gap) / cols); // one column plus one gap
-  const colWidth = $derived(step - gap);
 
   // While dragging or resizing, `work` is the layout being shaped; otherwise the saved one is shown.
   type Drag = { id: string; kind: 'move' | 'resize'; grabX: number; grabY: number; x: number; y: number };
@@ -123,13 +126,13 @@
   const dragged = $derived(drag ? at.get(drag.id) : undefined);
 </script>
 
+<div class="room" bind:clientWidth={width}>
 <div
   class="grid"
   class:ready
   class:editing
   bind:this={box}
-  bind:clientWidth={width}
-  style="height: {layout.height}px"
+  style="width: {cols * step - gap}px; height: {layout.height}px"
 >
   {#if dragged && drag?.kind === 'move'}
     <!-- Where the card will land. -->
@@ -168,10 +171,12 @@
     </div>
   {/each}
 </div>
+</div>
 
 <style>
   .grid {
     position: relative;
+    margin: 0 auto;
     visibility: hidden;
   }
 

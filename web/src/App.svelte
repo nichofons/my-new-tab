@@ -25,7 +25,7 @@
     tasks: 'Tasks', anki: 'Anki', bookmarks: 'Bookmarks',
     live: 'Live', news: 'News',
   };
-  const SPANS: Record<string, number> = { bookmarks: 3, news: 2 };
+  const SPANS: Record<string, number> = { bookmarks: 3, news: 3 };
   const span = (id: string) => SPANS[id] ?? 1;
 
   // All bookmark groups share one wide card.
@@ -46,6 +46,7 @@
   );
 
   let cols = $state(1);
+  let inner = $state(0); // the grid's width: the header and footer line up with it
   let editing = $state(false);
   let saveError = $state('');
   const saved = $derived(
@@ -131,7 +132,7 @@
 <svelte:window onkeydown={onkey} />
 {#if help}<ShortcutHelp onclose={() => (help = false)} />{/if}
 
-<div class="page">
+<div class="page" style="--frame: {inner ? inner + 'px' : 'none'}">
   <header>
     <Clock />
     <SearchBar config={connection.data?.search} />
@@ -153,7 +154,7 @@
   {#if saveError}<p class="save-error">{saveError}</p>{/if}
 
   <main>
-    <Grid {items} {editing} bind:cols {card} onchange={save} />
+    <Grid {items} {editing} bind:cols bind:inner {card} onchange={save} />
   </main>
 
   <footer>
@@ -195,7 +196,8 @@
     align-items: center;
     justify-items: center;
     gap: 32px;
-    margin-bottom: 28px;
+    max-width: var(--frame);
+    margin: 0 auto 28px;
   }
 
   .right {
@@ -208,7 +210,8 @@
     justify-content: flex-end;
     align-items: center;
     gap: 8px;
-    margin-top: 28px;
+    max-width: var(--frame);
+    margin: 28px auto 0;
   }
 
   .gear {
@@ -241,7 +244,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: -12px 0 20px;
+    max-width: var(--frame);
+    margin: -12px auto 20px;
     padding: 10px 14px;
     border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
     border-radius: 10px;
@@ -271,7 +275,8 @@
   }
 
   .save-error {
-    margin: -12px 0 16px;
+    max-width: var(--frame);
+    margin: -12px auto 16px;
     font-size: 0.8rem;
     color: var(--warn);
   }

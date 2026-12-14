@@ -20,7 +20,7 @@
     return () => clearInterval(t);
   });
 
-  const PAGE = 12;
+  const PAGE = 24; // stories (or videos) before "Show more": the card is about twice as tall as the others
   const TAB_KEY = 'news-tab';
 
   const groups = $derived(entry?.data?.tabs ?? []);
