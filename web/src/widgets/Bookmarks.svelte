@@ -1,12 +1,15 @@
 <script lang="ts">
   // All bookmarks in one wide card, as a single grid with no breaks between groups. In arrange mode (E) the groups
   // show and the icons can be dragged into a new order, including into another group; the rest of the card still
-  // moves the card.
+  // moves the card. On a narrow page (2 columns or fewer) whoever is live leads the grid, in place of the Live card.
   import Card from '../components/Card.svelte';
+  import LiveFace from '../components/LiveFace.svelte';
   import { HttpError, SERVER, type BookmarkGroup } from '../lib/api';
+  import type { Face } from '../lib/live';
   import { settingsApi } from '../lib/settings';
 
-  let { groups, editing = false }: { groups: BookmarkGroup[]; editing?: boolean } = $props();
+  let { groups, editing = false, live = [] }: { groups: BookmarkGroup[]; editing?: boolean; live?: Face[] } =
+    $props();
 
   // Icons that failed to load fall back to a letter tile.
   let broken = $state<Record<string, boolean>>({});
@@ -108,6 +111,14 @@
   <!-- Day to day: one unbroken grid of icons, groups and all. -->
   <Card>
     <ul>
+      {#each live as f (f.key)}
+        <li>
+          <a href={f.url} title={f.tip}>
+            <LiveFace face={f} size={32} />
+            <span class="name">{f.name}</span>
+          </a>
+        </li>
+      {/each}
       {#each shown.flatMap((g) => g.tiles) as tile (tile.url)}
         <li>{@render link(tile)}</li>
       {/each}

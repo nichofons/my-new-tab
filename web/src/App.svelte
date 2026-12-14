@@ -1,5 +1,6 @@
 <script lang="ts">
   import Grid from './components/Grid.svelte';
+  import { liveFaces } from './lib/live';
   import HiddenCard from './components/HiddenCard.svelte';
   import PrivacyToggle from './components/PrivacyToggle.svelte';
   import SearchBar from './components/SearchBar.svelte';
@@ -40,13 +41,31 @@
 
   // Every card on the page, in the default order. Hidden ones leave a placeholder, or go when that's turned off.
   // The weather is in the header, not a card.
-  const ids = $derived(
-    ['bookmarks', 'tasks', 'anki', 'live', 'news']
-      .filter((id) => placeholders || !hidden(id)),
-  );
-
   let cols = $state(1);
   let inner = $state(0); // the grid's width: the header and footer line up with it
+
+  // On a narrow page (2 columns or fewer) there's no Live card: whoever is live shows first in the bookmarks.
+  const compact = $derived(cols <= 2);
+  const ids = $derived(
+    ['bookmarks', 'tasks', 'anki', 'live', 'news']
+      .filter((id) => id !== 'live' || !compact)
+      .filter((id) => placeholders || !hidden(id)),
+  );
+  let now = $state(Date.now());
+  $effect(() => {
+    const t = setInterval(() => (now = Date.now()), 30_000);
+    return () => clearInterval(t);
+  });
+  const liveInBookmarks = $derived(
+    compact
+      ? liveFaces(
+          widgets?.twitch?.hidden ? null : widgets?.twitch?.data,
+          widgets?.youtube?.hidden ? null : widgets?.youtube?.data,
+          now,
+        )
+      : [],
+  );
+
   let editing = $state(false);
   let saveError = $state('');
   const saved = $derived(
@@ -114,7 +133,7 @@
     {#if bookmarksHidden}
       <HiddenCard title="Bookmarks" />
     {:else}
-      <Bookmarks {groups} {editing} />
+      <Bookmarks {groups} {editing} live={liveInBookmarks} />
     {/if}
   {:else if hidden(id)}
     <HiddenCard title={TITLES[id] ?? id} />
