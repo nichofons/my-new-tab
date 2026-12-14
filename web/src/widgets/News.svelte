@@ -1,5 +1,5 @@
 <script lang="ts">
-  // News: one tab per group in config.json, plus a YouTube tab with new uploads and upcoming streams from your
+  // News: an All tab with every feed's stories, one tab per group in config.json, plus a YouTube tab with new uploads and upcoming streams from your
   // channels (live ones are on the Live card). Opening a story marks it read; read stories fade.
   import Card from '../components/Card.svelte';
   import { SERVER, markNewsRead, type Story, type Widgets, type YouTubeVideo } from '../lib/api';
@@ -10,6 +10,7 @@
   let { entry, youtube }: { entry: Widgets['news'] | undefined; youtube?: Widgets['youtube'] } = $props();
 
   const YT = 'YouTube';
+  const ALL = 'All';
   const yt = $derived(youtube?.data);
   const videos = $derived(yt ? [...yt.upcoming, ...yt.recent] : []);
   const videoUrl = (v: YouTubeVideo) => `https://www.youtube.com/${v.short ? 'shorts/' : 'watch?v='}${v.id}`;
@@ -22,7 +23,15 @@
   const PAGE = 12;
   const TAB_KEY = 'news-tab';
 
-  const tabs = $derived(entry?.data?.tabs ?? []);
+  const groups = $derived(entry?.data?.tabs ?? []);
+  // Every group's stories, newest first; a story in two groups shows once.
+  const all = $derived.by(() => {
+    const seen = new Set<string>();
+    const stories = groups.flatMap((g) => g.stories).filter((s) => !seen.has(s.id) && !!seen.add(s.id));
+    const time = (s: Story) => (s.published ? Date.parse(s.published) : 0);
+    return { name: ALL, stories: stories.sort((a, b) => time(b) - time(a)) };
+  });
+  const tabs = $derived(groups.length > 1 ? [all, ...groups] : groups);
   const names = $derived([...tabs.map((t) => t.name), ...(yt?.channels.length ? [YT] : [])]);
   let chosen = $state<string | null>(null);
   load<string>(TAB_KEY).then((t) => (chosen ??= t));
@@ -62,7 +71,7 @@
     <div class="bar">
       <div class="tabs" role="tablist">
         {#each tabs as t (t.name)}
-          <button role="tab" aria-selected={t === tab} class:active={t === tab} onclick={() => pick(t.name)}>
+          <button role="tab" aria-selected={t.name === tab?.name} class:active={t.name === tab?.name} onclick={() => pick(t.name)}>
             {t.name}
           </button>
         {/each}
