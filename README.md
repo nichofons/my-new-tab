@@ -168,7 +168,7 @@ Live status is checked every 2 minutes. The **Live** card shows only who's live,
 ring: Twitch purple for Twitch, YouTube red for YouTube. Hover one for the stream (game, viewers, uptime, title) and
 click to open it. When nobody is live on either site the card says so, with links to your Twitch follows and YouTube
 subscriptions. Names that aren't Twitch channels are listed in the card. On a narrow page (2 columns or fewer)
-there's no Live card: whoever is live leads the bookmarks instead.
+there's no Live card: whoever is live comes after the bookmarks instead.
 
 ## YouTube
 

@@ -44,7 +44,7 @@
   let cols = $state(1);
   let inner = $state(0); // the grid's width: the header and footer line up with it
 
-  // On a narrow page (2 columns or fewer) there's no Live card: whoever is live shows first in the bookmarks.
+  // On a narrow page (2 columns or fewer) there's no Live card: whoever is live shows at the end of the bookmarks.
   const compact = $derived(cols <= 2);
   const ids = $derived(
     ['bookmarks', 'tasks', 'anki', 'live', 'news']
