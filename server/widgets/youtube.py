@@ -1,5 +1,8 @@
 """Live streams, upcoming streams and new uploads from your hand-picked YouTube channels.
 
+Two lists in config.json: youtube.channels for new uploads, youtube.liveChannels for live and upcoming streams.
+A channel can be in both.
+
 Quota-cheap (PLAN.md §4.7): never search.list. Each channel's free RSS feed lists its latest videos, then one
 videos.list call per 50 of them (1 unit) says which are live or upcoming. Handles are turned into channel IDs once
 and cached for a week.
@@ -53,6 +56,8 @@ class YouTubeChannel(BaseModel):
     id: str
     name: str
     avatar: Optional[str] = None  # path on this server
+    uploads: bool = False  # listed in youtube.channels: its new uploads are shown
+    live: bool = False  # listed in youtube.liveChannels: its live and upcoming streams are shown
 
 
 class YouTubeVideo(BaseModel):
@@ -74,7 +79,7 @@ class YouTubeData(BaseModel):
     live: list[YouTubeVideo]  # most viewers first
     upcoming: list[YouTubeVideo]  # soonest first
     recent: list[YouTubeVideo]  # newest first, within youtube.recentHours
-    channels: list[YouTubeChannel]  # in config order
+    channels: list[YouTubeChannel]  # both lists, in config order (uploads list first)
     setupNeeded: bool = False  # no API key: no live or upcoming detection
     unknown: list[str] = []  # entries in config.json that aren't YouTube channels
     failed: list[str] = []  # channels whose feed couldn't be read this time
@@ -301,7 +306,9 @@ class YouTubeWidget(Widget):
 
     async def fetch(self, ctx: WidgetContext) -> YouTubeData:
         cfg = ctx.config.youtube
-        entries, invalid = channel_entries(cfg.channels)
+        upload_entries, _ = channel_entries(cfg.channels)
+        live_entries, _ = channel_entries(cfg.liveChannels)
+        entries, invalid = channel_entries(cfg.channels + cfg.liveChannels)
         key = os.environ.get("YOUTUBE_API_KEY", "").strip() or None
         if not entries:
             return YouTubeData(live=[], upcoming=[], recent=[], channels=[], setupNeeded=key is None,
@@ -316,11 +323,15 @@ class YouTubeWidget(Widget):
                 if info:  # looked up and not found (a failed lookup just waits for next time)
                     unknown.append(e)
                 continue
-            if any(c.id == info["id"] for c in channels):
-                continue  # the same channel listed by handle and by ID
-            channels.append(YouTubeChannel(
-                id=info["id"], name=info["name"],
-                avatar=f"/api/youtube/avatar/{info['id']}" if _small_avatar(info.get("avatarUrl")) else None))
+            same = next((c for c in channels if c.id == info["id"]), None)
+            if same is None:
+                same = YouTubeChannel(
+                    id=info["id"], name=info["name"],
+                    avatar=f"/api/youtube/avatar/{info['id']}" if _small_avatar(info.get("avatarUrl")) else None)
+                channels.append(same)
+            # The same channel can be in both lists, or listed by handle and by ID.
+            same.uploads = same.uploads or e in upload_entries
+            same.live = same.live or e in live_entries
         if not channels:
             return YouTubeData(live=[], upcoming=[], recent=[], channels=[], setupNeeded=key is None,
                                unknown=unknown)
@@ -340,12 +351,14 @@ class YouTubeWidget(Widget):
         now = dt.datetime.now(dt.timezone.utc)
         since = now - dt.timedelta(hours=cfg.recentHours)
         names = {c.id: c.name for c in channels}
+        uploads = {c.id for c in channels if c.uploads}
+        streams = {c.id for c in channels if c.live}
         candidates: dict[str, YouTubeVideo] = {}
         for cid, items in feeds.items():
             items = [v for v in items if cfg.shorts or not v["short"]]
-            # The latest few (where live and upcoming streams show up) plus anything else that's recent.
+            # Live channels: the latest few, where live and upcoming streams show up. Upload channels: what's recent.
             for i, v in enumerate(items):
-                if i < PER_CHANNEL or v["published"] >= since:
+                if (cid in streams and i < PER_CHANNEL) or (cid in uploads and v["published"] >= since):
                     candidates[v["id"]] = YouTubeVideo(
                         id=v["id"], title=v["title"], channelId=cid, channel=names[cid],
                         published=v["published"], thumbnail=f"/api/youtube/thumb/{v['id']}", short=v["short"])
@@ -356,13 +369,15 @@ class YouTubeWidget(Widget):
         live, upcoming, recent = [], [], []
         soon_limit = now + dt.timedelta(days=UPCOMING_DAYS)
         for v in candidates.values():
+            if v.status in ("live", "upcoming") and v.channelId not in streams:
+                continue  # an upload channel's stream; it shows up as an upload once it's over
             if v.status == "live":
                 live.append(v)
             elif v.status == "upcoming":
                 # Late streams still count as upcoming for a day; far-off placeholders are left out.
                 if v.scheduledStart and now - dt.timedelta(days=1) <= v.scheduledStart <= soon_limit:
                     upcoming.append(v)
-            elif v.published >= since:
+            elif v.channelId in uploads and v.published >= since:
                 recent.append(v)
         live.sort(key=lambda v: v.viewers or 0, reverse=True)
         upcoming.sort(key=lambda v: v.scheduledStart)  # type: ignore[arg-type, return-value]

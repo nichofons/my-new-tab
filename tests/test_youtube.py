@@ -8,7 +8,7 @@ from server.widgets.youtube import (API, FEED_URL, channel_entries, normalize, p
 
 from conftest import EXT
 
-# config.example.json lists @ExampleHandle1 and @ExampleHandle2.
+# config.example.json lists @ExampleHandle1 and @ExampleHandle2 for uploads, and @ExampleHandle1 for live streams.
 ONE = "UC" + "a" * 22
 TWO = "UC" + "b" * 22
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -133,6 +133,7 @@ def test_sections_with_key(client, youtube, key):
     assert [c["name"] for c in data["channels"]] == ["Example One", "Example Two"]
     assert data["channels"][0]["avatar"] == f"/api/youtube/avatar/{ONE}"
     assert data["channels"][1]["avatar"] is None
+    assert [(c["uploads"], c["live"]) for c in data["channels"]] == [(True, True), (True, False)]
 
     [live] = data["live"]
     assert live["id"] == "liveliveliv" and live["title"] == "Live now!" and live["viewers"] == 4321
@@ -148,6 +149,26 @@ def test_sections_with_key(client, youtube, key):
     assert all(u.params["key"] == "ytkey" for u in calls)
     assert sum(u.path.endswith("/videos") for u in calls) == 1
     assert sum(u.path.endswith("/channels") for u in calls) == 2
+
+
+def test_upload_and_live_lists_are_separate(client, youtube, key):
+    cfg = client.app.state.config
+    cfg.youtube.channels = ["@ExampleHandle2"]
+    cfg.youtube.liveChannels = ["@ExampleHandle1"]
+    data = get(client)
+    assert [(c["name"], c["uploads"], c["live"]) for c in data["channels"]] == [
+        ("Example Two", True, False), ("Example One", False, True)]
+    # Example One's streams, but not its uploads; Example Two's uploads.
+    assert [v["id"] for v in data["live"]] == ["liveliveliv"]
+    assert [v["id"] for v in data["upcoming"]] == ["upcomingupc"]
+    assert [v["id"] for v in data["recent"]] == ["newvideo002"]
+
+    # An upload channel's stream isn't shown as live.
+    cfg.youtube.channels = ["@ExampleHandle1"]
+    cfg.youtube.liveChannels = []
+    data = get(client)
+    assert data["live"] == [] and data["upcoming"] == []
+    assert [v["id"] for v in data["recent"]] == ["newvideo001"]
 
 
 def test_channels_are_looked_up_once(client, youtube, key):

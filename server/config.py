@@ -88,7 +88,8 @@ class TwitchConfig(_Section):
 
 class YouTubeConfig(_Section):
     # Channel handles ("@SomeChannel"), channel IDs ("UC…") or channel URLs.
-    channels: list[str] = []
+    channels: list[str] = []  # new uploads, in the News card's YouTube tab
+    liveChannels: list[str] = []  # checked for live streams (Live card) and upcoming ones (YouTube tab)
     recentHours: int = Field(default=48, ge=1, le=24 * 14)  # how far back "New uploads" goes
     shorts: bool = False  # include Shorts in new uploads
 

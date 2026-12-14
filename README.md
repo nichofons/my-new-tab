@@ -161,21 +161,27 @@ The server needs a Twitch app to ask who's live, but no Twitch login:
 
 Live status is checked every 2 minutes. The **Live** card shows only who's live, as profile pictures in a thin
 ring: Twitch purple for Twitch, YouTube red for YouTube. Hover one for the stream (game, viewers, uptime, title) and
-click to open it. When nobody is live on either site the card leaves the page. Names that aren't Twitch channels are
-listed in the card.
+click to open it. When nobody is live on either site the card says so, with links to your Twitch follows and YouTube
+subscriptions. Names that aren't Twitch channels are listed in the card.
 
 ## YouTube
 
-List channels under **Settings → YouTube**, or under `youtube` in `config.json`. Handles (`@name`), channel IDs
+There are two channel lists, under **Settings → YouTube** or `youtube` in `config.json`: `channels` for new
+uploads and `liveChannels` to check for live streams. A channel can be in both. Handles (`@name`), channel IDs
 (`UC…`) and pasted channel links all work:
 
 ```json
-"youtube": { "channels": ["@SomeChannel", "UCxxxxxxxxxxxxxxxxxxxxxx"], "recentHours": 48, "shorts": false }
+"youtube": {
+  "channels": ["@SomeChannel", "UCxxxxxxxxxxxxxxxxxxxxxx"],
+  "liveChannels": ["@SomeStreamer"],
+  "recentHours": 48,
+  "shorts": false
+}
 ```
 
-Live channels join Twitch's on the **Live** card, with a red ring. Everything else is the **YouTube** tab of the
-News card: **upcoming** streams in the next week, then **new uploads** from the last `recentHours` (48 by default).
-Shorts are left out unless `shorts` is true. It checks every 5 minutes.
+When a `liveChannels` channel is live it joins Twitch's on the **Live** card, with a red ring. The **YouTube** tab
+of the News card has their **upcoming** streams in the next week, then **new uploads** from `channels` in the last
+`recentHours` (48 by default). Shorts are left out unless `shorts` is true. It checks every 5 minutes.
 
 New uploads work with no setup, from each channel's free RSS feed. Telling live and upcoming streams apart needs a
 free YouTube Data API key:

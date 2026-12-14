@@ -174,10 +174,17 @@
         <section id="youtube" class="card">
           <h2>YouTube</h2>
           <p class="help">
-            Handles like @SomeChannel, channel IDs (UC…), or paste channel links. Live and upcoming streams need the
-            API key under Secrets; without it the card shows new uploads only.
+            Handles like @SomeChannel, channel IDs (UC…), or paste channel links. A channel can be in both lists.
           </p>
+          <h3>Uploads</h3>
+          <p class="help">New videos from these show in the News card's YouTube tab.</p>
           <StringList bind:items={draft.youtube.channels} placeholder="Add a channel" />
+          <h3>Live streams</h3>
+          <p class="help">
+            These are checked for live streams (on the Live card) and upcoming ones (in the YouTube tab). Needs the
+            API key under Secrets.
+          </p>
+          <StringList bind:items={draft.youtube.liveChannels} placeholder="Add a channel" />
           <div class="grid yt">
             <label class="field"
               >Show uploads from the last (hours)<input
@@ -234,6 +241,12 @@
 </div>
 
 <style>
+  #youtube h3 {
+    margin: 22px 0 4px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
   .yt {
     margin: 14px 0 10px;
     max-width: 260px;

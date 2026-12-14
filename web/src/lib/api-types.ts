@@ -1513,6 +1513,16 @@ export interface components {
             name: string;
             /** Avatar */
             avatar?: string | null;
+            /**
+             * Uploads
+             * @default false
+             */
+            uploads: boolean;
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
         };
         /** YouTubeConfig */
         YouTubeConfig: {
@@ -1521,6 +1531,11 @@ export interface components {
              * @default []
              */
             channels: string[];
+            /**
+             * Livechannels
+             * @default []
+             */
+            liveChannels: string[];
             /**
              * Recenthours
              * @default 48
