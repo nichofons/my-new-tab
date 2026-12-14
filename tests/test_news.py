@@ -3,7 +3,7 @@ import time
 import httpx
 
 from conftest import EXT, FIXTURES
-from server.widgets.news import merge, parse_feed, story_id, thumbnail
+from server.widgets.news import merge, page_image, parse_feed, story_id, thumbnail
 
 NOW = 1796760000  # 2026-12-08, the fixtures' day
 
@@ -34,6 +34,16 @@ def test_not_a_feed():
 def test_thumbnail_rules():
     assert thumbnail("https://compote.slate.com/images/a.jpeg?crop=1%2C2") == "https://compote.slate.com/images/a.jpeg?crop=1%2C2&width=480"
     assert thumbnail("https://other.example/a.jpg") == "https://other.example/a.jpg"
+
+
+def test_page_image():
+    page = """<head><meta name="twitter:image" content="https://x.example/t.jpg">
+      <meta content="/img/a&amp;b.jpg" property="og:image" /></head>"""
+    assert page_image(page, "https://site.example/news/1") == "https://site.example/img/a&b.jpg"
+    assert page_image('<meta name="twitter:image" content="https://x.example/t.jpg">', "https://s.example/") \
+        == "https://x.example/t.jpg"
+    assert page_image("<head><title>none</title></head>", "https://s.example/") is None
+    assert page_image('<meta property="og:image" content="data:image/png;base64,x">', "https://s.example/") is None
 
 
 def test_merge_dedupes_sorts_and_drops_old():
@@ -106,3 +116,20 @@ def test_news_stays_visible_in_privacy_mode(client):
     client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
     entry = news(client)
     assert entry["hidden"] is False and entry["data"]["tabs"]
+
+
+def test_missing_feed_images_come_from_the_article_page(client):
+    shared = parse_feed((FIXTURES / "feed_rss.xml").read_bytes(), "Games")[1]
+    assert shared["imageUrl"] is None
+    page = client.mock.get("https://www.games.example/shared?utm=x").mock(return_value=httpx.Response(
+        200, headers={"Content-Type": "text/html; charset=utf-8"},
+        text='<html><head><meta property="og:image" content="https://img.games.example/shared.jpg"></head>'))
+    pic = client.mock.get("https://img.games.example/shared.jpg").mock(
+        return_value=httpx.Response(200, content=b"jpg", headers={"Content-Type": "image/jpeg"}))
+    client.get("/api/widgets/news?refresh=true", headers=EXT)
+    assert client.get(f"/api/news/image/{shared['id']}").status_code == 200 and pic.called
+    # Each article page is read once; the next fetch remembers what it found.
+    calls = page.call_count
+    client.get("/api/widgets/news?refresh=true", headers=EXT)
+    assert page.call_count == calls
+    assert client.get(f"/api/news/image/{shared['id']}").status_code == 200

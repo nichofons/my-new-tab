@@ -4,6 +4,7 @@ Feeds are fetched in parallel, each with its own timeout. Each feed's last good 
 cache table, so one slow or broken site never empties its tab: its stories stay until it's back.
 Thumbnails are served through the local server (/api/news/image/<id>), because the extension page
 may only load images from it, and so the news sites don't see every new tab you open.
+A story whose feed has no image (NHK, Hacker News) gets its article page's og:image, looked up once per story.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ import time
 from calendar import timegm
 from html.parser import HTMLParser
 from typing import Optional
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import feedparser
 from pydantic import BaseModel
@@ -30,10 +31,20 @@ from .base import Widget, WidgetContext
 
 log = logging.getLogger(__name__)
 
-FEED_TIMEOUT = 8  # seconds per feed
+FEED_TIMEOUT = 15  # seconds per feed; they are fetched in parallel, so a slow one holds up nothing
 PER_FEED = 40  # stories kept from each feed
 SUMMARY_CHARS = 240
 FEED_KEY = "news-feed:"  # cache key prefix for each feed's last good stories
+PAGE_TIMEOUT = 6  # seconds per article page, when looking for its og:image
+PAGE_BYTES = 400_000  # og:image is in the <head>; stop reading after this much
+PAGE_LOOKUPS = 15  # article pages read per feed per fetch, newest stories first
+PAGE_PARALLEL = 4
+NO_PAGE_LOOKUP = ("news.google.com",)  # redirect pages that rate-limit; nothing to find there
+# Article pages are asked for like a browser would: some sites answer anything else with an empty page or a 403.
+PAGE_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0",
+    "Accept": "text/html,application/xhtml+xml",
+}
 
 READ_SCHEMA = """
 CREATE TABLE IF NOT EXISTS news_read (
@@ -92,6 +103,25 @@ def _text_and_image(fragment: str) -> tuple[str, Optional[str]]:
     except Exception:  # malformed HTML: keep what was read
         pass
     return re.sub(r"\s+", " ", "".join(p.parts)).strip(), p.img
+
+
+_META = re.compile(r"<meta\b[^>]*>", re.I)
+_ATTR = re.compile(r'([a-zA-Z:_-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')')
+
+
+def page_image(page: str, base: str) -> Optional[str]:
+    """The og:image (or twitter:image) of an article page, as an absolute http(s) URL."""
+    found: dict[str, str] = {}
+    for tag in _META.findall(page):
+        attrs = {k.lower(): html.unescape(a or b) for k, a, b in _ATTR.findall(tag)}
+        name = (attrs.get("property") or attrs.get("name") or "").lower()
+        if name in ("og:image", "og:image:url", "og:image:secure_url", "twitter:image") and attrs.get("content"):
+            found.setdefault(name, attrs["content"].strip())
+    for name in ("og:image:secure_url", "og:image", "og:image:url", "twitter:image"):
+        if name in found:
+            url = urljoin(base, found[name])
+            return url if url.startswith(("http://", "https://")) else None
+    return None
 
 
 def _shorten(text: str, limit: int = SUMMARY_CHARS) -> str:
@@ -268,11 +298,49 @@ class NewsWidget(Widget):
             r = await ctx.http.get(feed.url, timeout=FEED_TIMEOUT)
             r.raise_for_status()
             stories = parse_feed(r.content, feed.name)
+            await self._page_images(ctx, stories, _load_feed(ctx.db, feed.url) or [])
             _save_feed(ctx.db, feed.url, stories)
             return stories, True
         except Exception as exc:
-            log.warning("news feed %s failed: %s", feed.name, exc)
+            log.warning("news feed %s failed: %r", feed.name, exc)
             return _load_feed(ctx.db, feed.url) or [], False
+
+    async def _page_images(self, ctx: WidgetContext, stories: list[dict], before: list[dict]) -> None:
+        """Images for stories their feed gave none, from each article's og:image. A story is looked up once:
+        the answer (an image or none) is kept with it in the feed's cache."""
+        known = {s["id"]: s for s in before if s.get("pageChecked")}
+        todo = []
+        for s in stories:
+            if s["imageUrl"]:
+                continue
+            if s["id"] in known:
+                s["imageUrl"], s["pageChecked"] = known[s["id"]].get("imageUrl"), True
+            elif urlsplit(s["url"]).netloc.lower() not in NO_PAGE_LOOKUP:
+                todo.append(s)
+        gate = asyncio.Semaphore(PAGE_PARALLEL)
+
+        async def look(s: dict) -> None:
+            async with gate:
+                try:
+                    async with ctx.http.stream("GET", s["url"], timeout=PAGE_TIMEOUT, follow_redirects=True,
+                                               headers=PAGE_HEADERS) as r:
+                        if r.status_code != 200 and r.status_code < 400 or r.status_code == 429 \
+                                or r.status_code >= 500:
+                            return  # 202 "come back later", rate limits, outages: try again next time
+                        page = b""
+                        async for chunk in r.aiter_bytes():
+                            page += chunk
+                            if len(page) >= PAGE_BYTES:
+                                break
+                        found = None
+                        if r.is_success and "html" in r.headers.get("content-type", "html"):
+                            found = page_image(page.decode(r.encoding or "utf-8", "replace"), str(r.url))
+                except Exception as exc:  # unreachable: try again next time
+                    log.info("og:image for %s failed: %s", s["url"], exc)
+                    return
+                s["imageUrl"], s["pageChecked"] = (thumbnail(found) if found else None), True
+
+        await asyncio.gather(*(look(s) for s in todo[:PAGE_LOOKUPS]))
 
     async def fetch(self, ctx: WidgetContext) -> NewsData:
         cfg = ctx.config.news

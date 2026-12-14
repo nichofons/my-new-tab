@@ -141,6 +141,10 @@ Feeds are set under `news` in `config.json`: each tab has a name and a list of f
 Any RSS or Atom feed works. Feeds are checked every 15 minutes. Opening a story marks it read; read
 stories fade. If a site is down, its last stories stay and the card says which feed couldn't be reached.
 
+Pictures come from the feed when it has them. When it doesn't (NHK, Hacker News), the server reads each new story's
+article page once for its preview image (`og:image`). Google News links are redirects with nothing to read, so
+those stories show the source's first letter instead. The **All** tab mixes every tab's stories, newest first.
+
 ## Twitch
 
 List the channels you follow under `twitch` in `config.json`, by login name (the part after `twitch.tv/`):
