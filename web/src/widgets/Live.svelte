@@ -1,7 +1,6 @@
 <script lang="ts">
   // Live: whoever of your Twitch and YouTube channels is live, as profile pictures in a thin ring, Twitch purple
-  // or YouTube red (hover for the stream). The page only shows this card while someone is live (or while Twitch
-  // still needs setting up).
+  // or YouTube red (hover for the stream). When no one is live, it links to your Twitch and YouTube follows.
   import Card from '../components/Card.svelte';
   import { SERVER, type Widgets } from '../lib/api';
   import { compactCount, uptime } from '../lib/time';
@@ -73,6 +72,12 @@
         </li>
       {/each}
     </ul>
+  {:else if !tw?.setupNeeded}
+    <p class="empty">
+      No one's live ·
+      <a class="inline" href="https://www.twitch.tv/directory/following">Twitch</a> ·
+      <a class="inline" href="https://www.youtube.com/feed/subscriptions">YouTube</a>
+    </p>
   {/if}
 
   {#if tw?.unknown.length}

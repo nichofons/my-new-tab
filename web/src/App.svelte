@@ -38,18 +38,10 @@
     return !!widgets?.[id as WidgetId]?.hidden;
   }
 
-  // The Live card only shows up while one of your Twitch or YouTube channels is live (or while Twitch still needs
-  // setting up). YouTube's other videos are a tab in News.
-  const twitch = $derived(widgets?.twitch?.data);
-  const liveShown = $derived(
-    !!twitch?.setupNeeded || !!twitch?.channels.some((c) => c.live) || !!widgets?.youtube?.data?.live.length,
-  );
-
   // Every card on the page, in the default order. Hidden ones leave a placeholder, or go when that's turned off.
   // The weather is in the header, not a card.
   const ids = $derived(
     ['bookmarks', 'tasks', 'anki', 'live', 'news']
-      .filter((id) => id !== 'live' || liveShown)
       .filter((id) => placeholders || !hidden(id)),
   );
 
