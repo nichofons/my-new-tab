@@ -1,5 +1,12 @@
 # My New Tab
 
+This is a personal project to add a more personalized new tab than Firefox's normal new tab. One of those
+things I've always wanted to have, but going thru and writing all the API calls was a little too tedious.
+Very good project for AI to tackle. Below is the AI generated README.
+
+===
+
+
 A personal Firefox new-tab dashboard. A small Python server on this PC gathers data such as weather, news,
 streams, tasks and Anki reviews. A Svelte page, packaged as a Firefox extension, shows that data.
 The page loads from disk instantly and keeps working with saved data when the server is off.
