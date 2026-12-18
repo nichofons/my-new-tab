@@ -53,6 +53,17 @@ def test_restart_mid_stream_stays_private():
     assert restarted.active
 
 
+def test_profile_modes():
+    s = make_state(obs=ObsConfig(enabled=True, triggers=["streaming"]))
+    s.set_output("streaming", True)
+    assert s.info("auto").active and s.info("auto").reason in ("obs-live", "obs-unconfirmed")
+    assert s.info("everyday").active is False and s.info("everyday").reason == "profile-everyday"
+    s.set_output("streaming", False)
+    s.set_manual("off")
+    assert s.info("stream").active is True and s.info("stream").reason == "profile-stream"
+    assert s.info("stream").profile == "stream" and s.info().profile == "auto"
+
+
 def test_manual_overrides():
     s = make_state()
     s.set_manual("on")
@@ -148,3 +159,40 @@ def test_manual_mode_rejects_bad_values(client):
 def test_web_pages_cannot_toggle_privacy(client):
     r = client.post("/api/privacy", json={"mode": "off"}, headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
+
+
+STREAM = {**EXT, "X-Profile": "stream"}
+EVERYDAY = {**EXT, "X-Profile": "everyday"}
+
+
+def test_stream_profile_is_always_private(client):
+    body = client.get("/api/bootstrap", headers=STREAM).json()
+    assert body["privacy"]["active"] is True and body["privacy"]["reason"] == "profile-stream"
+    assert body["widgets"]["weather"]["data"]["location"] == ""
+    assert "ankiweb.net" not in str(body)
+    assert client.get("/api/widgets/weather", headers=STREAM).json()["data"]["location"] == ""
+    # Settings and tasks stay locked for it; a page with no profile mode set is unaffected.
+    assert client.get("/api/settings", headers=STREAM).status_code == 423
+    assert client.get("/api/tasks", headers=STREAM).status_code == 423
+    assert client.get("/api/settings", headers=EXT).status_code == 200
+    assert bootstrap(client)["privacy"]["active"] is False
+
+
+def test_everyday_profile_ignores_privacy_mode(client):
+    client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
+    assert bootstrap(client)["privacy"]["active"] is True
+    body = client.get("/api/bootstrap", headers=EVERYDAY).json()
+    assert body["privacy"]["active"] is False and body["privacy"]["reason"] == "profile-everyday"
+    assert body["widgets"]["weather"]["data"]["location"] == "Seattle"
+    assert client.get("/api/tasks", headers=EVERYDAY).status_code == 200
+
+
+def test_unknown_profile_counts_as_auto(client):
+    client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
+    body = client.get("/api/bootstrap", headers={**EXT, "X-Profile": "sneaky"}).json()
+    assert body["privacy"]["active"] is True and body["privacy"]["profile"] == "auto"
+
+
+def test_profile_header_allowed_by_cors(client):
+    r = client.options("/api/bootstrap", headers={**EXT, "Access-Control-Request-Headers": "x-profile"})
+    assert "X-Profile" in r.headers["access-control-allow-headers"]

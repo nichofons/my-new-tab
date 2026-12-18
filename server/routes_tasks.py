@@ -18,7 +18,7 @@ from .widgets.tasks import TasksData
 
 def privacy_lock(request: Request) -> None:
     state: PrivacyState = request.app.state.privacy
-    if state.active and state.level_for("tasks", "hide") != "public":
+    if state.active_for(request) and state.level_for("tasks", "hide") != "public":
         raise HTTPException(423, "Tasks are hidden while streaming")
 
 

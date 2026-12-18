@@ -60,7 +60,7 @@ class Place(BaseModel):
 
 
 def unlocked(request: Request) -> None:
-    if request.app.state.privacy.active:
+    if request.app.state.privacy.active_for(request):
         raise HTTPException(423, "Settings are hidden while privacy mode is on")
 
 

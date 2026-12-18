@@ -21,6 +21,7 @@ import {
 
 type WidgetData<K extends WidgetId> = NonNullable<Widgets[K]['data']>;
 import { stripPrivate } from './privacy';
+import { PROFILE_KEY } from './profile';
 import { load, save } from './storage';
 
 const SNAPSHOT_KEY = 'bootstrap-snapshot';
@@ -52,6 +53,10 @@ class Connection {
       this.data = snapshot.data;
       this.receivedAt = snapshot.receivedAt;
     }
+    // This profile's mode was changed (on the settings page): start over with what the new mode may show.
+    window.addEventListener('storage', (e) => {
+      if (e.key === PROFILE_KEY) location.reload();
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') this.refresh();
     });

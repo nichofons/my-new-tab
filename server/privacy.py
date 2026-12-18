@@ -4,6 +4,11 @@ Privacy mode is on when:
   - you forced it on (manual "on"), or
   - manual is "auto" and OBS reports a configured output (stream, recording, virtual camera) as live.
 
+Each Firefox profile can also pick its own mode (sent with every request, see profile_of):
+  - "stream": always private, whatever OBS says. For the profile you stream from.
+  - "everyday": never private, even while you're live. For a profile that never appears on stream.
+  - "auto" (the default): the rules above.
+
 Failing safe: if OBS was live and the connection to it drops, it still counts as live until OBS
 reconnects and says otherwise. The last known live state is kept in SQLite, so a server restart in
 the middle of a stream also stays private.
@@ -15,12 +20,21 @@ import json
 import sqlite3
 from typing import Literal, Optional
 
+from fastapi import Request
 from pydantic import BaseModel
 
 from .config import ObsTrigger, PrivacyConfig, PrivacyLevel
 from .events import EventBus
 
 ManualMode = Literal["auto", "on", "off"]
+Profile = Literal["auto", "stream", "everyday"]
+PROFILES: tuple[Profile, ...] = ("auto", "stream", "everyday")
+
+
+def profile_of(request: Request) -> Profile:
+    """The asking page's profile mode: the X-Profile header, or ?profile= (EventSource can't send headers)."""
+    value = (request.headers.get("x-profile") or request.query_params.get("profile") or "auto").lower()
+    return value if value in PROFILES else "auto"  # type: ignore[return-value]
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS kv (
@@ -43,8 +57,10 @@ class ObsStatus(BaseModel):
 class PrivacyInfo(BaseModel):
     active: bool
     #: Why it's on or off, for the page's indicator and for debugging.
-    reason: Literal["manual-on", "manual-off", "obs-live", "obs-unconfirmed", "off"]
+    reason: Literal["manual-on", "manual-off", "obs-live", "obs-unconfirmed", "off", "profile-stream",
+                    "profile-everyday"]
     manual: ManualMode
+    profile: Profile = "auto"  # the asking page's profile mode
     obs: ObsStatus
     showIndicator: bool
     hiddenWidgets: Literal["placeholder", "remove"]
@@ -88,9 +104,13 @@ class PrivacyState:
         # Disconnected keeps the last known values, so a dropped connection mid-stream stays live.
         return any(self.outputs.get(t) for t in self.config.obs.triggers)
 
-    def info(self) -> PrivacyInfo:
+    def info(self, profile: Profile = "auto") -> PrivacyInfo:
         live = self._obs_live()
-        if self.manual == "on":
+        if profile == "stream":
+            active, reason = True, "profile-stream"
+        elif profile == "everyday":
+            active, reason = False, "profile-everyday"
+        elif self.manual == "on":
             active, reason = True, "manual-on"
         elif self.manual == "off":
             active, reason = False, "manual-off"
@@ -102,6 +122,7 @@ class PrivacyState:
             active=active,
             reason=reason,
             manual=self.manual,
+            profile=profile,
             obs=ObsStatus(
                 enabled=self.config.obs.enabled,
                 connected=self.obs_connected,
@@ -114,7 +135,11 @@ class PrivacyState:
 
     @property
     def active(self) -> bool:
+        """For a page with no profile mode set ("auto")."""
         return self.info().active
+
+    def active_for(self, request: Request) -> bool:
+        return self.info(profile_of(request)).active
 
     def level_for(self, widget_id: str, default: PrivacyLevel) -> PrivacyLevel:
         return self.config.widgets.get(widget_id, default)
@@ -141,4 +166,4 @@ class PrivacyState:
 
     def _changed(self) -> None:
         self._save()
-        self.bus.publish("privacy", self.info())  # → /api/events → every open tab
+        self.bus.publish("privacy", self.info())  # → /api/events → every open tab (each in its own profile mode)

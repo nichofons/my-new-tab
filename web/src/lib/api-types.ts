@@ -461,7 +461,8 @@ export interface paths {
          * Events
          * @description Server-Sent Events, so open tabs react instantly.
          *
-         *     `privacy`: the full privacy state, on connect and whenever it changes.
+         *     `privacy`: the full privacy state as this page's profile mode sees it (?profile=), on connect and whenever it
+         *     changes.
          *     `tasks`: tasks changed in some tab; carries no task data, the page refetches.
          *     `config`: settings were saved and widgets refetched; the page reloads its data.
          *     `layout`: the card layout was saved in some tab; the page reloads it.
@@ -1067,12 +1068,18 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "manual-on" | "manual-off" | "obs-live" | "obs-unconfirmed" | "off";
+            reason: "manual-on" | "manual-off" | "obs-live" | "obs-unconfirmed" | "off" | "profile-stream" | "profile-everyday";
             /**
              * Manual
              * @enum {string}
              */
             manual: "auto" | "on" | "off";
+            /**
+             * Profile
+             * @default auto
+             * @enum {string}
+             */
+            profile: "auto" | "stream" | "everyday";
             obs: components["schemas"]["ObsStatus"];
             /** Showindicator */
             showIndicator: boolean;

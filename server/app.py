@@ -22,7 +22,7 @@ from .db import connect
 from .events import EventBus
 from .favicons import Favicons, domain_of
 from .obs import start_watcher, stop_watcher
-from .privacy import ManualMode, PrivacyInfo, PrivacyState
+from .privacy import ManualMode, PrivacyInfo, PrivacyState, profile_of
 from .routes_anki import router as anki_router
 from .routes_layout import router as layout_router
 from .routes_news import router as news_router
@@ -80,11 +80,11 @@ class ManualRequest(BaseModel):
     mode: ManualMode
 
 
-def apply_privacy(widget: Widget, entry: dict, state: PrivacyState) -> WidgetEntry:
+def apply_privacy(widget: Widget, entry: dict, state: PrivacyState, active: bool) -> WidgetEntry:
     """Shape one cached entry for the page. In privacy mode, personal data never leaves the server."""
     level = state.level_for(widget.id, widget.privacy)
     out = WidgetEntry(**entry, privacy=level)
-    if not state.active or level == "public":
+    if not active or level == "public":
         return out
     if level == "redact" and out.data is not None:
         redacted = widget.redact(widget.model.model_validate(out.data))
@@ -139,7 +139,7 @@ async def guard(request: Request, call_next):
     if origin:
         response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Profile"
         response.headers["Vary"] = "Origin"
     return response
 
@@ -154,15 +154,16 @@ async def bootstrap(request: Request) -> Bootstrap:
     """Everything the page needs on load, from cache. Stale widgets refresh in the background."""
     cache: WidgetCache = request.app.state.cache
     state: PrivacyState = request.app.state.privacy
+    info = state.info(profile_of(request))
     entries = await asyncio.gather(*(cache.get(w) for w in WIDGETS.values()))
-    shown = {w.id: apply_privacy(w, e, state) for w, e in zip(WIDGETS.values(), entries)}
+    shown = {w.id: apply_privacy(w, e, state, info.active) for w, e in zip(WIDGETS.values(), entries)}
     groups = None
-    if state.active:  # only name the bookmark groups the page is allowed to show
+    if info.active:  # only name the bookmark groups the page is allowed to show
         marks = shown["bookmarks"]
         groups = {g["name"] for g in marks.data["groups"]} if marks.data and not marks.hidden else set()
     return Bootstrap(
         server=ServerInfo(version=__version__, time=time.time()),
-        privacy=state.info(),
+        privacy=info,
         widgets=WidgetEntries(**shown),
         layout=layouts_store.visible(layouts_store.load(cache.ctx.db), groups),
         search=request.app.state.config.search,
@@ -171,7 +172,7 @@ async def bootstrap(request: Request) -> Bootstrap:
 
 @app.get("/api/privacy")
 async def get_privacy(request: Request) -> PrivacyInfo:
-    return request.app.state.privacy.info()
+    return request.app.state.privacy.info(profile_of(request))
 
 
 @app.post("/api/privacy")
@@ -179,7 +180,7 @@ async def set_privacy(body: ManualRequest, request: Request) -> PrivacyInfo:
     """Manual override: "on" forces privacy mode, "off" forces it off, "auto" follows OBS."""
     state: PrivacyState = request.app.state.privacy
     state.set_manual(body.mode)
-    return state.info()
+    return state.info(profile_of(request))
 
 
 @app.get("/api/events", response_class=StreamingResponse,
@@ -187,22 +188,24 @@ async def set_privacy(body: ManualRequest, request: Request) -> PrivacyInfo:
 async def events(request: Request) -> StreamingResponse:
     """Server-Sent Events, so open tabs react instantly.
 
-    `privacy`: the full privacy state, on connect and whenever it changes.
+    `privacy`: the full privacy state as this page's profile mode sees it (?profile=), on connect and whenever it
+    changes.
     `tasks`: tasks changed in some tab; carries no task data, the page refetches.
     `config`: settings were saved and widgets refetched; the page reloads its data.
     `layout`: the card layout was saved in some tab; the page reloads it.
     """
     state: PrivacyState = request.app.state.privacy
     bus: EventBus = request.app.state.bus
+    profile = profile_of(request)
     queue = bus.subscribe()
 
     async def stream():
         try:
-            yield sse("privacy", state.info())
+            yield sse("privacy", state.info(profile))
             while not await request.is_disconnected():
                 try:
                     event, payload = await asyncio.wait_for(queue.get(), timeout=15)
-                    yield sse(event, payload)
+                    yield sse(event, state.info(profile) if event == "privacy" else payload)
                 except asyncio.TimeoutError:
                     yield ": keep-alive\n\n"  # comment line; stops proxies and timeouts closing it
         finally:
@@ -241,4 +244,4 @@ async def widget(widget_id: str, request: Request, refresh: bool = False) -> Wid
     if w is None:
         raise HTTPException(404, f"unknown widget {widget_id!r}")
     entry = await request.app.state.cache.get(w, force=refresh, wait=refresh)
-    return apply_privacy(w, entry, request.app.state.privacy)
+    return apply_privacy(w, entry, request.app.state.privacy, request.app.state.privacy.active_for(request))

@@ -5,11 +5,13 @@
   import { describe, nextManualMode } from '../lib/privacy';
 
   const p = $derived(connection.privacy);
+  // A streaming or off-stream profile decides for itself: the button would only change your other profiles.
+  const fixed = $derived(p?.profile === 'stream' || p?.profile === 'everyday');
   let busy = $state(false);
   let failed = $state(false);
 
   async function toggle() {
-    if (!p || busy) return;
+    if (!p || busy || fixed) return;
     busy = true;
     failed = false;
     try {
@@ -38,8 +40,8 @@
     class:quiet={!p.showIndicator}
     class:forced-off={p.reason === 'manual-off'}
     onclick={toggle}
-    disabled={busy}
-    title={failed ? 'Server not reachable: privacy mode unchanged.' : describe(p) + ' (Alt+Shift+P)'}
+    disabled={busy || fixed}
+    title={failed ? 'Server not reachable: privacy mode unchanged.' : describe(p) + (fixed ? '' : ' (Alt+Shift+P)')}
     aria-pressed={p.active}
   >
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -47,7 +49,9 @@
       <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z" />
       {#if p.active}<path d="m8.8 12 2.2 2.2 4.2-4.4" />{/if}
     </svg>
-    {#if p.active && p.showIndicator}
+    {#if p.reason === 'profile-stream' && p.showIndicator}
+      <span>Streaming profile</span>
+    {:else if p.active && p.showIndicator}
       <span>{p.reason === 'obs-unconfirmed' ? 'Privacy mode · checking OBS' : 'Privacy mode'}</span>
     {:else if p.reason === 'manual-off'}
       <span>Privacy forced off</span>
