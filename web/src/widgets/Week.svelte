@@ -343,10 +343,8 @@
   .hour span {
     position: absolute;
     left: 11px;
-    top: -0.6em;
-    z-index: 1; /* above the current-time line, which passes behind it */
-    padding-right: 4px;
-    background: var(--surface);
+    bottom: 1px; /* sits just above its hour line */
+    line-height: 1;
     font-size: 0.66rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
