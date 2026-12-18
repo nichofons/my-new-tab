@@ -178,7 +178,15 @@
   {/if}
 
   <main>
-    <Grid {items} {editing} bind:cols bind:inner {card} onchange={save} />
+    <Grid
+      {items}
+      {editing}
+      waiting={!connection.data && connection.status === 'connecting'}
+      bind:cols
+      bind:inner
+      {card}
+      onchange={save}
+    />
   </main>
 
   <footer>

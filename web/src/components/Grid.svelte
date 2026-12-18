@@ -7,6 +7,7 @@
   let {
     items,
     editing = false,
+    waiting = false,
     gap = 16,
     cols = $bindable(1),
     inner = $bindable(0),
@@ -15,6 +16,7 @@
   }: {
     items: Item[];
     editing?: boolean;
+    waiting?: boolean; // no data yet (saved or fresh): stay hidden, so cards don't change size once shown
     gap?: number;
     cols?: number;
     inner?: number; // the grid's own width, so the page can line up with it
@@ -24,7 +26,7 @@
 
   let width = $state(0); // the room there is; the grid itself is `inner` wide, centred in it
   let heights = $state<Record<string, number>>({});
-  let ready = $state(false); // first placement done: from then on, cards glide to new spots
+  let ready = $state(false); // first placement done: the grid is shown
 
   const colWidth = $derived(columnWidth(width, gap));
   const step = $derived(colWidth + gap); // one column plus one gap
@@ -44,13 +46,14 @@
   let box: HTMLDivElement;
 
   $effect(() => {
-    if (ready || !items.length) return;
+    if (ready || waiting || !items.length) return;
     if (items.every((i) => heights[i.id] !== undefined)) {
       requestAnimationFrame(() => (ready = true));
     }
   });
-  // Don't wait forever on a card that never reports a size.
+  // Don't wait forever on a card that never reports a size (counted from when there's data to show).
   $effect(() => {
+    if (waiting) return;
     const t = setTimeout(() => (ready = true), 400);
     return () => clearTimeout(t);
   });
@@ -193,13 +196,15 @@
     gap: var(--gap);
   }
 
-  .ready .cell {
+  /* Cards glide only while you arrange them. Otherwise a card that changes height (fresh data, an image
+     loading) moves the ones below it at once, instead of sliding them across the page. */
+  .ready.editing .cell {
     transition:
       transform 0.18s ease,
       width 0.18s ease;
   }
 
-  .ready .cell.dragging {
+  .ready.editing .cell.dragging {
     z-index: 10;
     transition: width 0.18s ease;
   }
@@ -266,7 +271,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ready .cell,
+    .ready.editing .cell,
     .slot {
       transition: none;
     }
