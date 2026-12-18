@@ -15,6 +15,7 @@ export type Cfg = S['Config'] & {
   news: S['NewsConfig'];
   twitch: S['TwitchConfig'];
   youtube: S['YouTubeConfig'];
+  calendar: S['CalendarConfig'] & { weekStart: 'monday' | 'sunday' };
   anki: S['AnkiConfig'];
   privacy: S['PrivacyConfig'] & { obs: S['ObsConfig'] };
 };

@@ -35,6 +35,9 @@
     "recentHours": 48,
     "shorts": false
   },
+  "calendar": {
+    "weekStart": "monday"
+  },
   "tasks": {
     "localList": { "enabled": true, "name": "Local" },
     "sync": { "provider": null, "intervalMinutes": 5 },

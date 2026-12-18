@@ -110,6 +110,10 @@ class AnkiConfig(_Section):
         return v
 
 
+class CalendarConfig(_Section):
+    weekStart: Literal["monday", "sunday"] = "monday"  # the week strip's first day
+
+
 SearchEngine = Literal["google", "duckduckgo", "bing", "brave", "startpage", "kagi", "ecosia"]
 
 
@@ -165,6 +169,7 @@ class Config(_Section):
     news: NewsConfig = Field(default_factory=NewsConfig)
     twitch: TwitchConfig = Field(default_factory=TwitchConfig)
     youtube: YouTubeConfig = Field(default_factory=YouTubeConfig)
+    calendar: CalendarConfig = Field(default_factory=CalendarConfig)
     tasks: _Section = Field(default_factory=_Section)
     anki: AnkiConfig = Field(default_factory=AnkiConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
@@ -205,6 +210,10 @@ SECRETS: list[Secret] = [
     Secret(key="YOUTUBE_API_KEY", label="API key", group="YouTube",
            help="YouTube Data API v3 key from Google Cloud Console. Without it, only new uploads show (no live or upcoming).",
            url="https://console.cloud.google.com/apis/credentials"),
+    Secret(key="CALENDAR_ICS_URLS", label="Secret iCal address", group="Calendar",
+           help="Google Calendar → Settings → (your calendar) → Integrate calendar → Secret address in iCal format. "
+                "Several calendars: separate their addresses with commas.",
+           url="https://calendar.google.com/calendar/r/settings"),
     Secret(key="ANKICONNECT_API_KEY", label="AnkiConnect key", group="Anki",
            help="Only if you set an apiKey in AnkiConnect's config (Tools → Add-ons → AnkiConnect → Config). "
                 "Usually left empty."),

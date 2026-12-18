@@ -12,6 +12,8 @@ dependencies = [
     "tzdata>=2024.1",  # time zone database for zoneinfo; Windows doesn't ship one
     "websockets>=13",  # OBS WebSocket client
     "feedparser>=6.0",  # news feeds (RSS and Atom)
+    "icalendar>=6",  # calendar (secret iCal addresses)
+    "recurring-ical-events>=3",  # expands repeating calendar events
 ]
 
 [project.optional-dependencies]

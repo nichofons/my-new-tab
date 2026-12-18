@@ -670,6 +670,79 @@ export interface components {
              */
             search: components["schemas"]["SearchConfig"];
         };
+        /** CalendarConfig */
+        CalendarConfig: {
+            /**
+             * Weekstart
+             * @default monday
+             * @enum {string}
+             */
+            weekStart: "monday" | "sunday";
+        } & {
+            [key: string]: unknown;
+        };
+        /** CalendarData */
+        CalendarData: {
+            /** Days */
+            days: components["schemas"]["CalendarDay"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Calendars */
+            calendars: string[];
+            /**
+             * Setupneeded
+             * @default false
+             */
+            setupNeeded: boolean;
+            /**
+             * Failed
+             * @default []
+             */
+            failed: string[];
+        };
+        /** CalendarDay */
+        CalendarDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Events */
+            events: components["schemas"]["CalendarEvent"][];
+        };
+        /** CalendarEvent */
+        CalendarEvent: {
+            /** Title */
+            title: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Allday
+             * @default false
+             */
+            allDay: boolean;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * Calendar
+             * @default 0
+             */
+            calendar: number;
+        };
         /** CompleteRequest */
         CompleteRequest: {
             /**
@@ -705,6 +778,7 @@ export interface components {
             news?: components["schemas"]["NewsConfig"];
             twitch?: components["schemas"]["TwitchConfig"];
             youtube?: components["schemas"]["YouTubeConfig"];
+            calendar?: components["schemas"]["CalendarConfig"];
             tasks?: components["schemas"]["_Section"];
             anki?: components["schemas"]["AnkiConfig"];
             privacy?: components["schemas"]["PrivacyConfig"];
@@ -1341,6 +1415,7 @@ export interface components {
             twitch: components["schemas"]["WidgetEntry_TwitchData_"];
             youtube: components["schemas"]["WidgetEntry_YouTubeData_"];
             anki: components["schemas"]["WidgetEntry_AnkiData_"];
+            calendar: components["schemas"]["WidgetEntry_CalendarData_"];
         };
         /** WidgetEntry */
         WidgetEntry: {
@@ -1384,6 +1459,25 @@ export interface components {
         /** WidgetEntry[BookmarksData] */
         WidgetEntry_BookmarksData_: {
             data?: components["schemas"]["BookmarksData"] | null;
+            /** Updatedat */
+            updatedAt?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Privacy
+             * @default hide
+             * @enum {string}
+             */
+            privacy: "public" | "redact" | "hide";
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
+        /** WidgetEntry[CalendarData] */
+        WidgetEntry_CalendarData_: {
+            data?: components["schemas"]["CalendarData"] | null;
             /** Updatedat */
             updatedAt?: number | null;
             /** Error */

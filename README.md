@@ -201,6 +201,23 @@ free YouTube Data API key:
 The free quota is 10,000 units a day; this card uses about 1 unit every 5 minutes, because it never calls
 YouTube's expensive search. Handles are looked up once and remembered for a week.
 
+## Calendar
+
+A strip under the clock shows this week, Monday to Sunday (or Sunday to Saturday, under **Settings → Calendar**).
+Today is three times as wide as the other days. It shows each event's time and place, fades the ones that are over,
+and marks the one happening now. Other days list their events briefly, and days already over are dimmed.
+
+It reads your calendars' secret iCal addresses, so there's nothing to sign in to:
+
+1. In Google Calendar, open **Settings**, pick your calendar under *Settings for my calendars*, and go to
+   **Integrate calendar**.
+2. Copy **Secret address in iCal format** and paste it under **Settings → Secrets → Calendar**. For several
+   calendars, paste their addresses separated by commas. Each calendar gets its own colour.
+
+Anyone with that address can read the calendar, so it's kept in `.env` like the other secrets, never in
+`config.json`. Repeating events are expanded and times are shown in your time zone (`timezone` in `config.json`). It
+checks every 10 minutes and is hidden while you stream.
+
 ## Anki
 
 The Anki card shows the cards due today in Anki's colors (blue new, red learning, green review) and how many

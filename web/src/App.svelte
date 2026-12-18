@@ -13,6 +13,7 @@
   import News from './widgets/News.svelte';
   import Tasks from './widgets/Tasks.svelte';
   import Weather from './widgets/Weather.svelte';
+  import Week from './widgets/Week.svelte';
   import { layoutApi, type WidgetId } from './lib/api';
   import { connection } from './lib/connection.svelte';
   import { complete, mergeBookmarks, renameCard, type Item } from './lib/layout';
@@ -172,6 +173,10 @@
   {/if}
   {#if saveError}<p class="save-error">{saveError}</p>{/if}
 
+  {#if !(widgets?.calendar?.hidden && !placeholders)}
+    <div class="week"><Week entry={widgets?.calendar} /></div>
+  {/if}
+
   <main>
     <Grid {items} {editing} bind:cols bind:inner {card} onchange={save} />
   </main>
@@ -291,6 +296,12 @@
     background: var(--accent);
     color: #111;
     font-weight: 600;
+  }
+
+  /* The week strip, as wide as the cards under it. */
+  .week {
+    max-width: var(--frame);
+    margin: 0 auto var(--gap);
   }
 
   .save-error {

@@ -1,0 +1,147 @@
+"""This week's events from your calendars, read from their secret iCal addresses (PLAN.md §4: read-only ICS).
+
+Google Calendar: Settings → (a calendar) → Integrate calendar → "Secret address in iCal format". Paste it under
+Settings → Secrets → Calendar; several calendars go in the same field, separated by commas. Repeating events are
+expanded, times are shown in config.json's time zone, and an event spanning several days shows on each of them.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import datetime as dt
+import logging
+import os
+from typing import Optional
+from zoneinfo import ZoneInfo
+
+import icalendar
+import recurring_ical_events
+from pydantic import BaseModel
+
+from .base import Widget, WidgetContext
+
+log = logging.getLogger(__name__)
+
+SECRET = "CALENDAR_ICS_URLS"
+FEED_TIMEOUT = 20  # seconds; a Google calendar with years of history can be a few MB
+MAX_TITLE = 200
+
+
+class CalendarEvent(BaseModel):
+    title: str
+    start: dt.datetime  # in your time zone; midnight for all-day events
+    end: dt.datetime  # exclusive
+    allDay: bool = False
+    location: str = ""
+    calendar: int = 0  # index into CalendarData.calendars, for its colour
+
+
+class CalendarDay(BaseModel):
+    date: dt.date
+    events: list[CalendarEvent]  # all-day ones first, then by start time
+
+
+class CalendarData(BaseModel):
+    days: list[CalendarDay]  # the week, in order
+    today: dt.date
+    calendars: list[str]  # calendar names, in the order their addresses were given
+    setupNeeded: bool = False  # no secret iCal address yet
+    failed: list[str] = []  # calendars that couldn't be read this time
+
+
+def calendar_urls() -> list[str]:
+    raw = os.environ.get(SECRET, "")
+    return [u.strip() for u in raw.split(",") if u.strip().startswith(("https://", "http://", "webcal://"))]
+
+
+def week_of(today: dt.date, start: str) -> list[dt.date]:
+    """The 7 days of the week `today` is in, starting on Monday or Sunday."""
+    back = today.weekday() if start == "monday" else (today.weekday() + 1) % 7
+    first = today - dt.timedelta(days=back)
+    return [first + dt.timedelta(days=i) for i in range(7)]
+
+
+def _as_local(value: dt.date | dt.datetime, zone: ZoneInfo) -> tuple[dt.datetime, bool]:
+    """(datetime in `zone`, is all-day). Floating times (no zone) are taken as already local."""
+    if isinstance(value, dt.datetime):
+        return (value.replace(tzinfo=zone) if value.tzinfo is None else value.astimezone(zone)), False
+    return dt.datetime.combine(value, dt.time(), zone), True
+
+
+def parse_events(raw: bytes, days: list[dt.date], zone: ZoneInfo, index: int) -> tuple[str, list[CalendarEvent]]:
+    """(calendar name, its events that touch `days`)."""
+    cal = icalendar.Calendar.from_ical(raw)
+    name = str(cal.get("X-WR-CALNAME") or f"Calendar {index + 1}")
+    first = dt.datetime.combine(days[0], dt.time(), zone)
+    after = dt.datetime.combine(days[-1] + dt.timedelta(days=1), dt.time(), zone)
+    out = []
+    for ev in recurring_ical_events.of(cal).between(first, after):
+        if str(ev.get("STATUS", "")).upper() == "CANCELLED":
+            continue
+        start_raw = ev.decoded("DTSTART")
+        start, all_day = _as_local(start_raw, zone)
+        if ev.get("DTEND") is not None:
+            end, _ = _as_local(ev.decoded("DTEND"), zone)
+        elif ev.get("DURATION") is not None:
+            end = start + ev.decoded("DURATION")
+        else:
+            end = start + (dt.timedelta(days=1) if all_day else dt.timedelta(0))
+        title = " ".join(str(ev.get("SUMMARY") or "(No title)").split())[:MAX_TITLE]
+        location = " ".join(str(ev.get("LOCATION") or "").split())[:MAX_TITLE]
+        out.append(CalendarEvent(title=title, start=start, end=max(end, start), allDay=all_day,
+                                 location=location, calendar=index))
+    return name, out
+
+
+def by_day(events: list[CalendarEvent], days: list[dt.date], zone: ZoneInfo) -> list[CalendarDay]:
+    """Each day with the events that overlap it (a zero-length event counts on the day it starts)."""
+    out = []
+    for d in days:
+        start = dt.datetime.combine(d, dt.time(), zone)
+        end = start + dt.timedelta(days=1)
+        todays = [e for e in events if e.start < end and (e.end > start or e.start == e.end >= start)]
+        todays.sort(key=lambda e: (not e.allDay, e.start, e.end, e.title.lower()))
+        out.append(CalendarDay(date=d, events=todays))
+    return out
+
+
+class CalendarWidget(Widget):
+    id = "calendar"
+    ttl = 600  # 10 minutes
+    model = CalendarData
+    privacy = "hide"  # your schedule is personal; config.json can still set it to "public"
+
+    async def _read(self, ctx: WidgetContext, url: str) -> bytes:
+        if url.startswith("webcal://"):
+            url = "https://" + url[len("webcal://"):]
+        r = await ctx.http.get(url, timeout=FEED_TIMEOUT, follow_redirects=True)
+        r.raise_for_status()
+        return r.content
+
+    async def fetch(self, ctx: WidgetContext) -> CalendarData:
+        zone = ZoneInfo(ctx.config.timezone)
+        today = dt.datetime.now(zone).date()
+        days = week_of(today, ctx.config.calendar.weekStart)
+        urls = calendar_urls()
+        if not urls:
+            return CalendarData(days=by_day([], days, zone), today=today, calendars=[], setupNeeded=True)
+
+        raws = await asyncio.gather(*(self._read(ctx, u) for u in urls), return_exceptions=True)
+        names: list[str] = []
+        events: list[CalendarEvent] = []
+        failed: list[str] = []
+        for i, raw in enumerate(raws):
+            try:
+                if isinstance(raw, BaseException):
+                    raise raw
+                name, found = parse_events(raw, days, zone, i)
+            except Exception as exc:
+                log.warning("calendar %d failed: %r", i + 1, exc)
+                names.append(f"Calendar {i + 1}")
+                failed.append(f"Calendar {i + 1}")
+                continue
+            names.append(name)
+            events += found
+        if len(failed) == len(urls):
+            raise RuntimeError("Couldn't read your calendar")  # keeps the last good result
+        return CalendarData(days=by_day(events, days, zone), today=today, calendars=names, failed=failed)

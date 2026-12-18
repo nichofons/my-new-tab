@@ -36,6 +36,7 @@
     ['news', 'News'],
     ['twitch', 'Twitch'],
     ['youtube', 'YouTube'],
+    ['calendar', 'Calendar'],
     ['anki', 'Anki'],
     ['privacy', 'Privacy'],
     ['advanced', 'Advanced'],
@@ -196,6 +197,23 @@
             >
           </div>
           <label class="check"><input type="checkbox" bind:checked={draft.youtube.shorts} /> Include Shorts</label>
+        </section>
+
+        <section id="calendar" class="card">
+          <h2>Calendar</h2>
+          <p class="help">
+            This week's events, in a strip under the clock. Paste your Google Calendar's secret iCal address under
+            <a href="#secrets">Secrets</a> (Google Calendar → Settings → your calendar → Integrate calendar). It's hidden
+            while you stream.
+          </p>
+          <div class="grid yt">
+            <label class="field"
+              >The week starts on<select bind:value={draft.calendar.weekStart}>
+                <option value="monday">Monday</option>
+                <option value="sunday">Sunday</option>
+              </select></label
+            >
+          </div>
         </section>
 
         <section id="anki" class="card">
