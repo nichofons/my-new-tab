@@ -8,12 +8,14 @@
   type Entry = Widgets['calendar'];
   let names = $state<string[] | null>(null);
   let setupNeeded = $state(false);
+  let holidays = $state(''); // the built-in holidays calendar: public, so always shown on stream
 
   $effect(() => {
     send<Entry>('GET', '/api/widgets/calendar')
       .then((e) => {
         names = e.data?.calendars ?? [];
         setupNeeded = !!e.data?.setupNeeded;
+        holidays = e.data?.holidays ?? '';
       })
       .catch(() => (names = []));
   });
@@ -37,8 +39,13 @@
   <div class="list">
     {#each all as name (name)}
       <label class="check">
-        <input type="checkbox" checked={safeOnStream.includes(name)} onchange={(e) => toggle(name, e.currentTarget.checked)} />
-        {name}
+        {#if name === holidays}
+          <input type="checkbox" checked disabled />
+          {name} <span class="muted">· public, always shown</span>
+        {:else}
+          <input type="checkbox" checked={safeOnStream.includes(name)} onchange={(e) => toggle(name, e.currentTarget.checked)} />
+          {name}
+        {/if}
         {#if names && !names.includes(name)}<span class="muted">· not read right now</span>{/if}
       </label>
     {/each}

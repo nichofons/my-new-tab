@@ -56,4 +56,5 @@ def client(tmp_path, monkeypatch):
         mock_feeds(mock)
         with TestClient(app, base_url=f"http://127.0.0.1:{PORT}") as c:
             c.mock = mock  # tests can add more fake outside responses
+            c.app.state.config.calendar.holidays = False  # calendar tests turn it on when they want it
             yield c

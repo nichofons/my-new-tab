@@ -227,6 +227,10 @@ Anyone with that address can read the calendar, so it's kept in `.env` like the 
 `config.json`. Repeating events are expanded and times are shown in your time zone (`timezone` in `config.json`). It
 checks every 10 minutes.
 
+US public holidays are added by default, from Google's public holiday calendar. Turn them off with **Settings →
+Calendar → Show US holidays** (`calendar.holidays` in `config.json`). They're public, so they stay on the strip while
+you stream.
+
 While you stream, every calendar is hidden unless you tick it under **Settings → Calendar → While you stream**. That
 way a "Streams" calendar can stay on screen while your personal one doesn't. Hidden calendars' events and names
 never leave the server, and today's box says how many are hidden.

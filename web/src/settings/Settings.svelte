@@ -214,6 +214,7 @@
             Your events from the three days before today to the three days after, in a strip under the clock. Paste your Google Calendar's secret iCal address under
             <a href="#secrets">Secrets</a> (Google Calendar → Settings → your calendar → Integrate calendar).
           </p>
+          <label class="check"><input type="checkbox" bind:checked={draft.calendar.holidays} /> Show US holidays</label>
           <Calendar bind:safeOnStream={draft.calendar.safeOnStream} />
         </section>
 

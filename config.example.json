@@ -36,6 +36,7 @@
     "shorts": false
   },
   "calendar": {
+    "holidays": true,
     "safeOnStream": ["Streams"]
   },
   "tasks": {

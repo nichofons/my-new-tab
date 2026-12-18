@@ -698,6 +698,11 @@ export interface components {
              * @default []
              */
             safeOnStream: string[];
+            /**
+             * Holidays
+             * @default true
+             */
+            holidays: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -727,6 +732,11 @@ export interface components {
              * @default false
              */
             setupNeeded: boolean;
+            /**
+             * Holidays
+             * @default
+             */
+            holidays: string;
             /**
              * Failed
              * @default []

@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from conftest import EXT
-from server.widgets.calendar import by_day, days_around, parse_events
+from server.widgets.calendar import HOLIDAYS_URL, by_day, days_around, parse_events
 
 LA = ZoneInfo("America/Los_Angeles")
 URL = "https://calendar.google.com/calendar/ical/me%40example.com/private-abc/basic.ics"
@@ -125,3 +125,31 @@ def test_hide_level_still_hides_every_calendar(client, monkeypatch):
     client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
     entry = client.get("/api/bootstrap", headers=EXT).json()["widgets"]["calendar"]
     assert entry["hidden"] is True and entry["data"] is None
+
+
+def test_us_holidays_on_by_default_and_shown_on_stream(client, monkeypatch):
+    today = dt.datetime.now(ZoneInfo(client.app.state.config.timezone)).date()
+    stamp = today.strftime("%Y%m%d")
+    holidays = ics(event("h", "SUMMARY:Some Holiday", f"DTSTART;VALUE=DATE:{stamp}"), name="Holidays in United States")
+    personal = ics(event("dr", "SUMMARY:Doctor", f"DTSTART;TZID=America/Los_Angeles:{stamp}T090000",
+                         f"DTEND;TZID=America/Los_Angeles:{stamp}T100000"), name="Personal")
+    monkeypatch.setenv("CALENDAR_ICS_URLS", URL)
+    client.mock.get(URL).mock(return_value=httpx.Response(200, content=personal))
+    client.mock.get(HOLIDAYS_URL).mock(return_value=httpx.Response(200, content=holidays))
+    client.app.state.config.calendar.holidays = True
+    data = client.get("/api/widgets/calendar?refresh=true", headers=EXT).json()["data"]
+    assert data["calendars"] == ["Personal", "Holidays in United States"]  # yours first: colours don't change
+    assert data["holidays"] == "Holidays in United States" and data["safe"] == [False, True]
+
+    client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
+    live = client.get("/api/bootstrap", headers=EXT).json()["widgets"]["calendar"]["data"]
+    [day] = [d for d in live["days"] if d["date"] == today.isoformat()]
+    assert [e["title"] for e in day["events"]] == ["Some Holiday"]
+
+
+def test_holidays_alone_still_ask_for_your_calendar(client, monkeypatch):
+    monkeypatch.delenv("CALENDAR_ICS_URLS", raising=False)
+    client.mock.get(HOLIDAYS_URL).mock(return_value=httpx.Response(200, content=ics(name="Holidays in United States")))
+    client.app.state.config.calendar.holidays = True
+    data = client.get("/api/widgets/calendar?refresh=true", headers=EXT).json()["data"]
+    assert data["setupNeeded"] is True and data["calendars"] == ["Holidays in United States"]

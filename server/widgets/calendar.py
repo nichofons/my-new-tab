@@ -4,8 +4,11 @@ Google Calendar: Settings → (a calendar) → Integrate calendar → "Secret ad
 Settings → Secrets → Calendar; several calendars go in the same field, separated by commas. Repeating events are
 expanded, times are shown in config.json's time zone, and an event spanning several days shows on each of them.
 
-While you stream, only the calendars named in config.json → calendar.safeOnStream are sent; the others' events and
-names stay on the server.
+US public holidays come from Google's public holiday calendar (config.json → calendar.holidays, on by default). They
+are public, so they stay on the strip while you stream.
+
+While you stream, only the calendars named in config.json → calendar.safeOnStream (and the holidays) are sent; the
+others' events and names stay on the server.
 """
 
 from __future__ import annotations
@@ -26,6 +29,8 @@ from .base import Widget, WidgetContext
 log = logging.getLogger(__name__)
 
 SECRET = "CALENDAR_ICS_URLS"
+HOLIDAYS_URL = "https://calendar.google.com/calendar/ical/en.usa%23holiday%40group.v.calendar.google.com/public/basic.ics"
+HOLIDAYS_NAME = "US holidays"  # used if the feed can't be read
 FEED_TIMEOUT = 20  # seconds; a Google calendar with years of history can be a few MB
 MAX_TITLE = 200
 
@@ -51,6 +56,7 @@ class CalendarData(BaseModel):
     safe: list[bool] = []  # per calendar: still shown while you stream
     hiddenCalendars: int = 0  # how many calendars privacy mode is hiding right now
     setupNeeded: bool = False  # no secret iCal address yet
+    holidays: str = ""  # the name of the built-in holidays calendar, if it's on
     failed: list[str] = []  # calendars that couldn't be read this time
 
 
@@ -138,7 +144,9 @@ class CalendarWidget(Widget):
         zone = ZoneInfo(ctx.config.timezone)
         today = dt.datetime.now(zone).date()
         days = days_around(today)
-        urls = calendar_urls()
+        mine = calendar_urls()
+        holidays = ctx.config.calendar.holidays
+        urls = mine + ([HOLIDAYS_URL] if holidays else [])  # holidays last, so your calendars keep their colours
         if not urls:
             return CalendarData(days=by_day([], days, zone), today=today, calendars=[], setupNeeded=True)
 
@@ -153,13 +161,16 @@ class CalendarWidget(Widget):
                 name, found = parse_events(raw, days, zone, i)
             except Exception as exc:
                 log.warning("calendar %d failed: %r", i + 1, exc)
-                names.append(f"Calendar {i + 1}")
-                failed.append(f"Calendar {i + 1}")
+                fallback = HOLIDAYS_NAME if i == len(mine) else f"Calendar {i + 1}"
+                names.append(fallback)
+                failed.append(fallback)
                 continue
             names.append(name)
             events += found
         if len(failed) == len(urls):
             raise RuntimeError("Couldn't read your calendar")  # keeps the last good result
         shown = set(ctx.config.calendar.safeOnStream)
+        holiday_name = names[len(mine)] if holidays else ""
         return CalendarData(days=by_day(events, days, zone), today=today, calendars=names, failed=failed,
-                            safe=[n in shown for n in names])
+                            safe=[n in shown or i == len(mine) for i, n in enumerate(names)],
+                            setupNeeded=not mine, holidays=holiday_name)
