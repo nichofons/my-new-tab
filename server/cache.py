@@ -40,10 +40,14 @@ class WidgetCache:
         self.conn.commit()
         return now
 
-    async def refresh(self, widget: Widget) -> None:
-        """Fetch fresh data for one widget. Only one fetch per widget runs at a time."""
+    async def refresh(self, widget: Widget, *, again: bool = False) -> None:
+        """Fetch fresh data for one widget. Only one fetch per widget runs at a time.
+
+        If one is already running, wait for it. With `again` (after a settings change), fetch once more after it:
+        the running fetch started with the old settings, and its result mustn't stand.
+        """
         lock = self._locks.setdefault(widget.id, asyncio.Lock())
-        if lock.locked():
+        if lock.locked() and not again:
             async with lock:  # someone else is already fetching; just wait for them
                 return
         async with lock:

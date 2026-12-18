@@ -90,7 +90,7 @@ async def apply(app: FastAPI, new: Config, *, secrets_changed: bool = False) -> 
 
     async def refetch() -> None:
         widgets = [w for w in st.widgets.values() if w.ttl > 0]
-        await asyncio.gather(*(st.cache.refresh(w) for w in widgets))
+        await asyncio.gather(*(st.cache.refresh(w, again=True) for w in widgets))
         st.bus.publish("config", {})  # open tabs reload their data
 
     task = asyncio.create_task(refetch())

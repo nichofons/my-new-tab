@@ -92,3 +92,39 @@ async def test_favicon_fetch_and_cache(tmp_path):
         assert await fav.get("site.example") == ("image/png", b"\x89PNG...")
         assert await fav.get("site.example") == ("image/png", b"\x89PNG...")
     assert icon_route.call_count == 1  # second call served from SQLite
+
+
+async def test_settings_change_refetches_after_a_running_fetch(ctx, tmp_path):
+    import asyncio
+
+    from pydantic import BaseModel
+
+    from server.cache import WidgetCache
+    from server.db import connect
+    from server.widgets.base import Widget
+
+    class Out(BaseModel):
+        value: str
+
+    gate = asyncio.Event()
+
+    class Slow(Widget):
+        id = "slow"
+        model = Out
+
+        async def fetch(self, ctx):
+            seen = ctx.config.theme  # the settings this fetch started with
+            await gate.wait()
+            return Out(value=seen)
+
+    cache = WidgetCache(connect(tmp_path / "t.db"), ctx)
+    w = Slow()
+    ctx.config.theme = "old"
+    first = asyncio.create_task(cache.refresh(w))
+    await asyncio.sleep(0)
+    ctx.config.theme = "new"  # settings change while the first fetch is running
+    second = asyncio.create_task(cache.refresh(w, again=True))
+    await asyncio.sleep(0)
+    gate.set()
+    await asyncio.gather(first, second)
+    assert (await cache.get(w))["data"] == {"value": "new"}
