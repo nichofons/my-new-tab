@@ -120,15 +120,13 @@
         {@const placed = place(day.date, day.events)}
         <div class="split">
           <div class="daily">
-            <h3>All day</h3>
             {#if allDay.length}
+              <h3>All day</h3>
               <ul>
                 {#each allDay as e, i (i)}
                   <li class="allday" style:--cal={color(e.calendar)} title={e.title}>{e.title}</li>
                 {/each}
               </ul>
-            {:else if data}
-              <p class="note">Nothing all day</p>
             {/if}
             {#if data && !placed.length}<p class="note">No timed events today</p>{/if}
             {#if data?.hiddenCalendars}
