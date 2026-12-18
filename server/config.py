@@ -113,6 +113,11 @@ class AnkiConfig(_Section):
 SearchEngine = Literal["google", "duckduckgo", "bing", "brave", "startpage", "kagi", "ecosia"]
 
 
+class CalendarConfig(_Section):
+    # Calendars still shown while you stream, by name (as Google Calendar names them). The rest are hidden.
+    safeOnStream: list[str] = []
+
+
 class SearchConfig(_Section):
     engine: SearchEngine = "google"  # where a plain search goes
     # Your own !bangs, added to the built-in ones (and overriding them): "jp": "https://jisho.org/search/%s".
@@ -165,6 +170,7 @@ class Config(_Section):
     news: NewsConfig = Field(default_factory=NewsConfig)
     twitch: TwitchConfig = Field(default_factory=TwitchConfig)
     youtube: YouTubeConfig = Field(default_factory=YouTubeConfig)
+    calendar: CalendarConfig = Field(default_factory=CalendarConfig)
     tasks: _Section = Field(default_factory=_Section)
     anki: AnkiConfig = Field(default_factory=AnkiConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)

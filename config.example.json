@@ -35,6 +35,9 @@
     "recentHours": 48,
     "shorts": false
   },
+  "calendar": {
+    "safeOnStream": ["Streams"]
+  },
   "tasks": {
     "localList": { "enabled": true, "name": "Local" },
     "sync": { "provider": null, "intervalMinutes": 5 },
@@ -58,7 +61,7 @@
     "hiddenWidgets": "placeholder",
     "widgets": {
       "tasks": "hide",
-      "calendar": "hide",
+      "calendar": "redact",
       "notes": "hide",
       "bookmarks": "redact",
       "weather": "redact",

@@ -5,6 +5,7 @@
   import { saveConfig, settingsApi, type Cfg, type Settings } from '../lib/settings';
   import StartServer from '../components/StartServer.svelte';
   import Anki from './Anki.svelte';
+  import Calendar from './Calendar.svelte';
   import Bookmarks from './Bookmarks.svelte';
   import News from './News.svelte';
   import Privacy from './Privacy.svelte';
@@ -203,9 +204,9 @@
           <h2>Calendar</h2>
           <p class="help">
             Your events from the three days before today to the three days after, in a strip under the clock. Paste your Google Calendar's secret iCal address under
-            <a href="#secrets">Secrets</a> (Google Calendar → Settings → your calendar → Integrate calendar). It's hidden
-            while you stream.
+            <a href="#secrets">Secrets</a> (Google Calendar → Settings → your calendar → Integrate calendar).
           </p>
+          <Calendar bind:safeOnStream={draft.calendar.safeOnStream} />
         </section>
 
         <section id="anki" class="card">

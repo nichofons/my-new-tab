@@ -670,6 +670,16 @@ export interface components {
              */
             search: components["schemas"]["SearchConfig"];
         };
+        /** CalendarConfig */
+        CalendarConfig: {
+            /**
+             * Safeonstream
+             * @default []
+             */
+            safeOnStream: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** CalendarData */
         CalendarData: {
             /** Days */
@@ -681,6 +691,16 @@ export interface components {
             today: string;
             /** Calendars */
             calendars: string[];
+            /**
+             * Safe
+             * @default []
+             */
+            safe: boolean[];
+            /**
+             * Hiddencalendars
+             * @default 0
+             */
+            hiddenCalendars: number;
             /**
              * Setupneeded
              * @default false
@@ -767,6 +787,7 @@ export interface components {
             news?: components["schemas"]["NewsConfig"];
             twitch?: components["schemas"]["TwitchConfig"];
             youtube?: components["schemas"]["YouTubeConfig"];
+            calendar?: components["schemas"]["CalendarConfig"];
             tasks?: components["schemas"]["_Section"];
             anki?: components["schemas"]["AnkiConfig"];
             privacy?: components["schemas"]["PrivacyConfig"];

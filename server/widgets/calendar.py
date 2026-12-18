@@ -3,6 +3,9 @@
 Google Calendar: Settings → (a calendar) → Integrate calendar → "Secret address in iCal format". Paste it under
 Settings → Secrets → Calendar; several calendars go in the same field, separated by commas. Repeating events are
 expanded, times are shown in config.json's time zone, and an event spanning several days shows on each of them.
+
+While you stream, only the calendars named in config.json → calendar.safeOnStream are sent; the others' events and
+names stay on the server.
 """
 
 from __future__ import annotations
@@ -44,7 +47,9 @@ class CalendarDay(BaseModel):
 class CalendarData(BaseModel):
     days: list[CalendarDay]  # the week, in order
     today: dt.date
-    calendars: list[str]  # calendar names, in the order their addresses were given
+    calendars: list[str]  # calendar names, in the order their addresses were given ("" if hidden while streaming)
+    safe: list[bool] = []  # per calendar: still shown while you stream
+    hiddenCalendars: int = 0  # how many calendars privacy mode is hiding right now
     setupNeeded: bool = False  # no secret iCal address yet
     failed: list[str] = []  # calendars that couldn't be read this time
 
@@ -110,7 +115,17 @@ class CalendarWidget(Widget):
     id = "calendar"
     ttl = 600  # 10 minutes
     model = CalendarData
-    privacy = "hide"  # your schedule is personal; config.json can still set it to "public"
+    privacy = "redact"  # only calendars marked safe on stream are sent while you're live
+
+    def redact(self, data: CalendarData) -> CalendarData:
+        safe = data.safe + [False] * (len(data.calendars) - len(data.safe))
+        days = [d.model_copy(update={"events": [e for e in d.events if safe[e.calendar]]}) for d in data.days]
+        return data.model_copy(update={
+            "days": days,
+            "calendars": [n if s else "" for n, s in zip(data.calendars, safe)],
+            "failed": [],
+            "hiddenCalendars": safe.count(False),
+        })
 
     async def _read(self, ctx: WidgetContext, url: str) -> bytes:
         if url.startswith("webcal://"):
@@ -145,4 +160,6 @@ class CalendarWidget(Widget):
             events += found
         if len(failed) == len(urls):
             raise RuntimeError("Couldn't read your calendar")  # keeps the last good result
-        return CalendarData(days=by_day(events, days, zone), today=today, calendars=names, failed=failed)
+        shown = set(ctx.config.calendar.safeOnStream)
+        return CalendarData(days=by_day(events, days, zone), today=today, calendars=names, failed=failed,
+                            safe=[n in shown for n in names])

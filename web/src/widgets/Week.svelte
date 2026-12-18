@@ -131,6 +131,11 @@
               <p class="note">Nothing all day</p>
             {/if}
             {#if data && !placed.length}<p class="note">No timed events today</p>{/if}
+            {#if data?.hiddenCalendars}
+              <p class="note">
+                {data.hiddenCalendars === 1 ? '1 calendar' : `${data.hiddenCalendars} calendars`} hidden while streaming
+              </p>
+            {/if}
           </div>
 
           <div class="timetable" use:startNearNow aria-label="Today's timetable">

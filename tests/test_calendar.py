@@ -90,9 +90,38 @@ def test_calendar_from_secret_address(client, monkeypatch):
     assert [e["title"] for e in day["events"]] == ["Lunch"]
 
 
-def test_calendar_hidden_in_privacy_mode(client, monkeypatch):
+def test_private_calendars_hidden_in_privacy_mode(client, monkeypatch):
+    today = dt.datetime.now(ZoneInfo(client.app.state.config.timezone)).date()
+    stamp = today.strftime("%Y%m%d")
+    personal = ics(event("dr", "SUMMARY:Doctor", f"DTSTART;TZID=America/Los_Angeles:{stamp}T090000",
+                         f"DTEND;TZID=America/Los_Angeles:{stamp}T100000"), name="Personal")
+    streams = ics(event("st", "SUMMARY:Stream", f"DTSTART;TZID=America/Los_Angeles:{stamp}T180000",
+                        f"DTEND;TZID=America/Los_Angeles:{stamp}T210000"), name="Streams")
+    other = "https://example.com/streams.ics"
+    monkeypatch.setenv("CALENDAR_ICS_URLS", f"{URL},{other}")
+    client.mock.get(URL).mock(return_value=httpx.Response(200, content=personal))
+    client.mock.get(other).mock(return_value=httpx.Response(200, content=streams))
+    client.app.state.config.calendar.safeOnStream = ["Streams"]
+    client.get("/api/widgets/calendar?refresh=true", headers=EXT)
+
+    def todays(entry):
+        [day] = [d for d in entry["data"]["days"] if d["date"] == today.isoformat()]
+        return [e["title"] for e in day["events"]]
+
+    normal = client.get("/api/widgets/calendar", headers=EXT).json()
+    assert todays(normal) == ["Doctor", "Stream"] and normal["data"]["safe"] == [False, True]
+
+    client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
+    live = client.get("/api/bootstrap", headers=EXT).json()["widgets"]["calendar"]
+    assert live["hidden"] is False and todays(live) == ["Stream"]
+    assert live["data"]["calendars"] == ["", "Streams"] and live["data"]["hiddenCalendars"] == 1
+    assert "Doctor" not in str(live) and "Personal" not in str(live)
+
+
+def test_hide_level_still_hides_every_calendar(client, monkeypatch):
     monkeypatch.setenv("CALENDAR_ICS_URLS", URL)
     client.mock.get(URL).mock(return_value=httpx.Response(200, content=FEED))
+    client.app.state.privacy.config.widgets["calendar"] = "hide"
     client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
     entry = client.get("/api/bootstrap", headers=EXT).json()["widgets"]["calendar"]
     assert entry["hidden"] is True and entry["data"] is None
