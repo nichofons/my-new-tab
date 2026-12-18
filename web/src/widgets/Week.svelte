@@ -298,7 +298,7 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); /* all day 40%, timetable 60% */
     gap: 16px;
   }
 
