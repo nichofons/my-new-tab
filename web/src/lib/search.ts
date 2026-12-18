@@ -16,7 +16,7 @@ export const ENGINES: Record<Engine, { name: string; url: string }> = {
   ecosia: { name: 'Ecosia', url: 'https://www.ecosia.org/search?q=%s' },
 };
 
-export type Bang = { key: string; name: string; url: string };
+export type Bang = { key: string; name: string; url: string; home?: string }; // home: where the bang alone goes (default: the site)
 
 export const BUILT_IN_BANGS: Bang[] = [
   { key: 'g', name: 'Google', url: ENGINES.google.url },
@@ -26,7 +26,8 @@ export const BUILT_IN_BANGS: Bang[] = [
   { key: 'sp', name: 'Startpage', url: ENGINES.startpage.url },
   { key: 'kagi', name: 'Kagi', url: ENGINES.kagi.url },
   { key: 'gi', name: 'Google Images', url: 'https://www.google.com/search?tbm=isch&q=%s' },
-  { key: 'cal', name: 'Google Calendar', url: 'https://calendar.google.com/calendar/r/search?q=%s' },
+  // A new event: the text after !cal becomes its title; !cal alone opens a blank one.
+  { key: 'cal', name: 'New Google Calendar event', url: 'https://calendar.google.com/calendar/r/eventedit?text=%s', home: 'https://calendar.google.com/calendar/r/eventedit' },
   { key: 'maps', name: 'Google Maps', url: 'https://www.google.com/maps/search/%s' },
   { key: 'gt', name: 'Google Translate', url: 'https://translate.google.com/?sl=auto&tl=en&text=%s' },
   { key: 'yt', name: 'YouTube', url: 'https://www.youtube.com/results?search_query=%s' },
@@ -112,7 +113,7 @@ export function resolve(input: string, config: SearchConfig): Target | null {
     const found = allBangs(config.bangs).find((b) => b.key === bang[1].toLowerCase());
     if (found) {
       const rest = (text.slice(0, bang.index) + ' ' + text.slice(bang.index! + bang[0].length)).trim();
-      return { url: rest ? fill(found.url, rest) : home(found.url), via: found.name };
+      return { url: rest ? fill(found.url, rest) : (found.home ?? home(found.url)), via: found.name };
     }
     // DuckDuckGo knows thousands of bangs, so let it try ones we don't.
     if (config.engine === 'duckduckgo') return { url: fill(engine.url, text), via: engine.name };
