@@ -81,7 +81,7 @@
     return out;
   }
 
-  const hourLabel = (h: number) => String(h % 12 || 12); // just the hour: 8, 9 … 12, 1; AM/PM is clear from where you are
+  const hourLabel = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
   const nowTop = $derived.by(() => {
     const d = new Date(now);
     return (d.getHours() + d.getMinutes() / 60) * HOUR;
