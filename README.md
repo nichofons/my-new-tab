@@ -104,7 +104,7 @@ result in a new tab.
 
 Start or end a search with a **bang** to search another site instead: `!yt lofi`, `cats !w`, `!jisho 猫`. A bang
 on its own opens that site. Type `!` to see the matching bangs, and Tab to complete one. Built in: `!g`, `!ddg`,
-`!b`, `!brave`, `!sp`, `!kagi`, `!gi` (images), `!maps`, `!gt` (Translate), `!yt`, `!tw`, `!w`, `!wt`, `!r`,
+`!b`, `!brave`, `!sp`, `!kagi`, `!gi` (images), `!cal` (Google Calendar), `!maps`, `!gt` (Translate), `!yt`, `!tw`, `!w`, `!wt`, `!r`,
 `!gh`, `!so`, `!mdn`, `!npm`, `!pypi`, `!a`, `!imdb`, `!steam`, `!jisho`, `!deepl`. Add your own under Settings →
 Search, with `%s` where the search goes. With DuckDuckGo as the engine, bangs this page doesn't know go to
 DuckDuckGo, which knows thousands.

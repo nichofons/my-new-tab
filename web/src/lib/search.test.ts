@@ -20,6 +20,7 @@ describe('resolve', () => {
 
   it('opens the site for a bare bang', () => {
     expect(resolve('!gh', cfg())?.url).toBe('https://github.com/');
+    expect(resolve('!cal', cfg())?.url).toBe('https://calendar.google.com/');
   });
 
   it('prefers your own bangs', () => {

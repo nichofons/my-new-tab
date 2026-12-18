@@ -26,6 +26,7 @@ export const BUILT_IN_BANGS: Bang[] = [
   { key: 'sp', name: 'Startpage', url: ENGINES.startpage.url },
   { key: 'kagi', name: 'Kagi', url: ENGINES.kagi.url },
   { key: 'gi', name: 'Google Images', url: 'https://www.google.com/search?tbm=isch&q=%s' },
+  { key: 'cal', name: 'Google Calendar', url: 'https://calendar.google.com/calendar/r/search?q=%s' },
   { key: 'maps', name: 'Google Maps', url: 'https://www.google.com/maps/search/%s' },
   { key: 'gt', name: 'Google Translate', url: 'https://translate.google.com/?sl=auto&tl=en&text=%s' },
   { key: 'yt', name: 'YouTube', url: 'https://www.youtube.com/results?search_query=%s' },
