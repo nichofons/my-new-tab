@@ -268,7 +268,7 @@ public API.
 
 ### 4.9 "And more": backlog ideas
 - ✅ Search bar: pick an engine, with `!bang` shortcuts (built: header, between the clock and the weather).
-- ✅ Calendar: read-only from secret iCal addresses (Google or Outlook), as a week strip under the header with
+- ✅ Calendar: read-only from secret iCal addresses (Google or Outlook), as a strip of seven days under the header (three either side of today) with
   today three times as wide (built on `feature/week-calendar`).
 - Quick notes / scratchpad: autosaved markdown.
 - Daily background image (Bing image of the day, Unsplash, or a local folder), with a blur and dim overlay.

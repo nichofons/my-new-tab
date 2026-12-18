@@ -1,5 +1,5 @@
 <script lang="ts">
-  // This week from your calendars, as a strip of seven days under the header. Today is wider: all-day events on
+  // Your calendars from three days ago to three days ahead, as a strip of seven days under the header. Today is wider: all-day events on
   // the left, and on the right a timetable of the day that scrolls, starting an hour before now. The other days
   // list their events briefly. Days already over are dimmed.
   import type { Widgets } from '../lib/api';
@@ -26,12 +26,11 @@
 
   const data = $derived(entry?.data);
   const today = $derived(iso(new Date(now)));
-  // Without data (hidden while streaming, or not loaded yet) the dates still show, Monday first.
+  // Without data (hidden while streaming, or not loaded yet) the dates still show, today in the middle.
   const days = $derived.by((): Day[] => {
     if (data?.days.length) return data.days;
     const d = new Date(now);
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    return Array.from({ length: 7 }, (_, i) => ({ date: iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i)), events: [] }));
+    return Array.from({ length: 7 }, (_, i) => ({ date: iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i - 3)), events: [] }));
   });
 
   function time(iso: string): string {
@@ -94,7 +93,7 @@
   }
 </script>
 
-<section class="week" aria-label="This week">
+<section class="week" aria-label="Calendar, three days either side of today">
   {#each days as day (day.date)}
     {@const d = local(day.date)}
     {@const isToday = day.date === today}

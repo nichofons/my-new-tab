@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from conftest import EXT
-from server.widgets.calendar import by_day, parse_events, week_of
+from server.widgets.calendar import by_day, days_around, parse_events
 
 LA = ZoneInfo("America/Los_Angeles")
 URL = "https://calendar.google.com/calendar/ical/me%40example.com/private-abc/basic.ics"
@@ -20,8 +20,8 @@ def event(uid: str, *lines: str) -> str:
     return "\r\n".join(["BEGIN:VEVENT", f"UID:{uid}", "DTSTAMP:20261201T000000Z", *lines, "END:VEVENT"])
 
 
-# The week of Thursday 2026-12-17.
-WEEK = week_of(dt.date(2026, 12, 17), "monday")
+# Around Thursday 2026-12-17: Monday 14th to Sunday 20th.
+WEEK = days_around(dt.date(2026, 12, 17))
 
 FEED = ics(
     # Every Monday 9:00–9:30 Pacific, from long ago.
@@ -35,17 +35,17 @@ FEED = ics(
     # Cancelled: left out.
     event("gone", "SUMMARY:Cancelled thing", "STATUS:CANCELLED", "DTSTART:20261218T180000Z",
           "DTEND:20261218T190000Z"),
-    # Next week: left out.
+    # Past the last day shown (Sunday 20th): left out.
     event("later", "SUMMARY:Next week", "DTSTART;VALUE=DATE:20261222"),
 )
 
 
-def test_week_of():
-    assert WEEK[0] == dt.date(2026, 12, 14) and WEEK[-1] == dt.date(2026, 12, 20)  # Monday to Sunday
-    sunday = week_of(dt.date(2026, 12, 17), "sunday")
-    assert sunday[0] == dt.date(2026, 12, 13) and sunday[-1] == dt.date(2026, 12, 19)
-    assert week_of(dt.date(2026, 12, 13), "sunday")[0] == dt.date(2026, 12, 13)  # a Sunday starts its own week
-    assert week_of(dt.date(2026, 12, 13), "monday")[0] == dt.date(2026, 12, 7)
+def test_days_around():
+    assert WEEK[0] == dt.date(2026, 12, 14) and WEEK[3] == dt.date(2026, 12, 17) and WEEK[-1] == dt.date(2026, 12, 20)
+    # Across a month and a year end, today always in the middle.
+    days = days_around(dt.date(2027, 1, 1))
+    assert days[0] == dt.date(2026, 12, 29) and days[3] == dt.date(2027, 1, 1) and days[-1] == dt.date(2027, 1, 4)
+    assert len(days) == 7
 
 
 def test_parse_and_place_events():
@@ -59,7 +59,7 @@ def test_parse_and_place_events():
     [call] = days[dt.date(2026, 12, 16)]
     assert call.title == "Call with Tokyo" and call.location == "Zoom" and call.start.hour == 17
 
-    # The trip is on Thursday, Friday and Saturday, ahead of timed events; nothing cancelled or from next week.
+    # The trip is on Thursday, Friday and Saturday, ahead of timed events; nothing cancelled or past the strip.
     for d in (17, 18, 19):
         assert [e.title for e in days[dt.date(2026, 12, d)]] == ["Trip"]
         assert days[dt.date(2026, 12, d)][0].allDay

@@ -54,11 +54,12 @@ def calendar_urls() -> list[str]:
     return [u.strip() for u in raw.split(",") if u.strip().startswith(("https://", "http://", "webcal://"))]
 
 
-def week_of(today: dt.date, start: str) -> list[dt.date]:
-    """The 7 days of the week `today` is in, starting on Monday or Sunday."""
-    back = today.weekday() if start == "monday" else (today.weekday() + 1) % 7
-    first = today - dt.timedelta(days=back)
-    return [first + dt.timedelta(days=i) for i in range(7)]
+AROUND = 3  # days shown before and after today
+
+
+def days_around(today: dt.date) -> list[dt.date]:
+    """The strip's 7 days: the 3 before today, today, and the 3 after."""
+    return [today + dt.timedelta(days=i) for i in range(-AROUND, AROUND + 1)]
 
 
 def _as_local(value: dt.date | dt.datetime, zone: ZoneInfo) -> tuple[dt.datetime, bool]:
@@ -121,7 +122,7 @@ class CalendarWidget(Widget):
     async def fetch(self, ctx: WidgetContext) -> CalendarData:
         zone = ZoneInfo(ctx.config.timezone)
         today = dt.datetime.now(zone).date()
-        days = week_of(today, ctx.config.calendar.weekStart)
+        days = days_around(today)
         urls = calendar_urls()
         if not urls:
             return CalendarData(days=by_day([], days, zone), today=today, calendars=[], setupNeeded=True)

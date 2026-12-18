@@ -670,17 +670,6 @@ export interface components {
              */
             search: components["schemas"]["SearchConfig"];
         };
-        /** CalendarConfig */
-        CalendarConfig: {
-            /**
-             * Weekstart
-             * @default monday
-             * @enum {string}
-             */
-            weekStart: "monday" | "sunday";
-        } & {
-            [key: string]: unknown;
-        };
         /** CalendarData */
         CalendarData: {
             /** Days */
@@ -778,7 +767,6 @@ export interface components {
             news?: components["schemas"]["NewsConfig"];
             twitch?: components["schemas"]["TwitchConfig"];
             youtube?: components["schemas"]["YouTubeConfig"];
-            calendar?: components["schemas"]["CalendarConfig"];
             tasks?: components["schemas"]["_Section"];
             anki?: components["schemas"]["AnkiConfig"];
             privacy?: components["schemas"]["PrivacyConfig"];
