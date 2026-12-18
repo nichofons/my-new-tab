@@ -343,7 +343,7 @@
   .hour span {
     position: absolute;
     left: 11px;
-    bottom: 1px; /* sits just above its hour line */
+    bottom: 4px; /* sits just above its hour line */
     line-height: 1;
     font-size: 0.66rem;
     color: var(--text-muted);
