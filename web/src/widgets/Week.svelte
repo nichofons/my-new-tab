@@ -128,7 +128,6 @@
                 {/each}
               </ul>
             {/if}
-            {#if data && !placed.length}<p class="note">No timed events today</p>{/if}
             {#if data?.hiddenCalendars}
               <p class="note">
                 {data.hiddenCalendars === 1 ? '1 calendar' : `${data.hiddenCalendars} calendars`} hidden while streaming
