@@ -342,8 +342,9 @@
 
   .hour span {
     position: absolute;
-    left: 6px;
+    left: 11px;
     top: -0.6em;
+    z-index: 1; /* above the current-time line, which passes behind it */
     padding-right: 4px;
     background: var(--surface);
     font-size: 0.66rem;
@@ -398,7 +399,7 @@
 
   .nowline {
     position: absolute;
-    left: var(--axis);
+    left: 0; /* full width, like the hour lines */
     right: 0;
     height: 2px;
     margin-top: -1px;
@@ -409,7 +410,7 @@
   .nowline::before {
     content: '';
     position: absolute;
-    left: -4px;
+    left: 0;
     top: -3px;
     width: 8px;
     height: 8px;
