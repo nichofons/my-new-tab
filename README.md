@@ -204,8 +204,10 @@ YouTube's expensive search. Handles are looked up once and remembered for a week
 ## Calendar
 
 A strip under the clock shows this week, Monday to Sunday (or Sunday to Saturday, under **Settings → Calendar**).
-Today is three times as wide as the other days. It shows each event's time and place, fades the ones that are over,
-and marks the one happening now. Other days list their events briefly, and days already over are dimmed.
+Today is three times as wide as the other days. All-day events are on its left. On its right is a timetable of the
+day that you can scroll, opening an hour before now, with a line at the current time. Events that overlap sit side by
+side, and events that are over fade. On a half-screen window the all-day events go above the timetable. Other days
+list their events briefly, and days already over are dimmed.
 
 It reads your calendars' secret iCal addresses, so there's nothing to sign in to:
 

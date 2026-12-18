@@ -1,6 +1,7 @@
 <script lang="ts">
-  // This week from your calendars, as a strip of seven days under the header. Today is wider and shows times,
-  // places and what's on now; the other days list their events briefly. Days already over are dimmed.
+  // This week from your calendars, as a strip of seven days under the header. Today is wider: all-day events on
+  // the left, and on the right a timetable of the day that scrolls, starting an hour before now. The other days
+  // list their events briefly. Days already over are dimmed.
   import type { Widgets } from '../lib/api';
 
   let { entry }: { entry: Widgets['calendar'] | undefined } = $props();
@@ -41,6 +42,56 @@
   const past = (end: string) => Date.parse(end) <= now;
   const ongoing = (start: string, end: string) => Date.parse(start) <= now && now < Date.parse(end);
   const color = (i: number) => COLORS[i % COLORS.length];
+
+  // ---- today's timetable ----
+  const HOUR = 44; // px per hour
+  type Placed = { e: Day['events'][number]; top: number; height: number; lane: number; lanes: number };
+
+  /** Today's timed events as blocks on the timetable; overlapping ones share the width side by side. */
+  function place(date: string, events: Day['events']): Placed[] {
+    const dayStart = local(date).getTime();
+    const dayEnd = dayStart + 24 * 3_600_000;
+    const timed = events
+      .filter((e) => !e.allDay)
+      .map((e) => {
+        const s = Math.max(Date.parse(e.start), dayStart);
+        const f = Math.min(Math.max(Date.parse(e.end), s + 30 * 60_000), dayEnd); // at least half an hour tall, to be readable
+        return { e, s, f };
+      })
+      .sort((a, b) => a.s - b.s || b.f - a.f);
+    const out: Placed[] = [];
+    let group: Placed[] = [];
+    let groupEnd = -Infinity;
+    let laneEnds: number[] = [];
+    const close = () => {
+      for (const p of group) p.lanes = laneEnds.length;
+      group = [];
+      laneEnds = [];
+    };
+    for (const { e, s, f } of timed) {
+      if (s >= groupEnd) close();
+      let lane = laneEnds.findIndex((end) => end <= s);
+      if (lane < 0) lane = laneEnds.push(f) - 1;
+      else laneEnds[lane] = f;
+      groupEnd = Math.max(groupEnd, f);
+      const p = { e, top: ((s - dayStart) / 3_600_000) * HOUR, height: ((f - s) / 3_600_000) * HOUR, lane, lanes: 1 };
+      group.push(p);
+      out.push(p);
+    }
+    close();
+    return out;
+  }
+
+  const hourLabel = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+  const nowTop = $derived.by(() => {
+    const d = new Date(now);
+    return (d.getHours() + d.getMinutes() / 60) * HOUR;
+  });
+
+  // Each new timetable starts an hour before now; after that it stays where you scroll it.
+  function startNearNow(el: HTMLElement): void {
+    el.scrollTop = Math.max(0, nowTop - HOUR);
+  }
 </script>
 
 <section class="week" aria-label="This week">
@@ -65,26 +116,55 @@
           Show your Google Calendar here: paste its secret iCal address in
           <a href="./settings.html#secrets">Settings</a>.
         </p>
+      {:else if isToday}
+        {@const allDay = day.events.filter((e) => e.allDay)}
+        {@const placed = place(day.date, day.events)}
+        <div class="split">
+          <div class="daily">
+            <h3>All day</h3>
+            {#if allDay.length}
+              <ul>
+                {#each allDay as e, i (i)}
+                  <li class="allday" style:--cal={color(e.calendar)} title={e.title}>{e.title}</li>
+                {/each}
+              </ul>
+            {:else if data}
+              <p class="note">Nothing all day</p>
+            {/if}
+            {#if data && !placed.length}<p class="note">No timed events today</p>{/if}
+          </div>
+
+          <div class="timetable" use:startNearNow aria-label="Today's timetable">
+            <div class="hours" style:height="{24 * HOUR}px">
+              {#each { length: 24 } as _, h (h)}
+                <div class="hour" style:top="{h * HOUR}px"><span>{h ? hourLabel(h) : ''}</span></div>
+              {/each}
+              {#each placed as p, i (i)}
+                <div
+                  class="event"
+                  class:past={past(p.e.end)}
+                  class:now={ongoing(p.e.start, p.e.end)}
+                  class:short={p.height < 34}
+                  style:--cal={color(p.e.calendar)}
+                  style:top="{p.top}px"
+                  style:height="{p.height - 2}px"
+                  style:left="calc(var(--axis) + (100% - var(--axis)) * {p.lane / p.lanes})"
+                  style:width="calc((100% - var(--axis)) / {p.lanes} - 3px)"
+                  title={[span(p.e.start, p.e.end), p.e.title, p.e.location].filter(Boolean).join('\n')}
+                >
+                  <span class="title">{p.e.title}</span>
+                  <span class="when">{span(p.e.start, p.e.end)}{p.e.location ? ` · ${p.e.location}` : ''}</span>
+                </div>
+              {/each}
+              <div class="nowline" style:top="{nowTop}px"></div>
+            </div>
+          </div>
+        </div>
       {:else}
         <ul>
           {#each day.events as e, i (i)}
             {#if e.allDay}
               <li class="allday" style:--cal={color(e.calendar)} title={e.title}>{e.title}</li>
-            {:else if isToday}
-              <li
-                class="timed"
-                class:past={past(e.end)}
-                class:now={ongoing(e.start, e.end)}
-                style:--cal={color(e.calendar)}
-                title={[e.title, e.location].filter(Boolean).join('\n')}
-              >
-                <span class="when">{span(e.start, e.end)}</span>
-                <span class="what">
-                  <span class="title">{e.title}</span>
-                  {#if e.location}<span class="where">{e.location}</span>{/if}
-                </span>
-                {#if ongoing(e.start, e.end)}<span class="badge">now</span>{/if}
-              </li>
             {:else}
               <li class="brief" style:--cal={color(e.calendar)} title="{span(e.start, e.end)} · {e.title}">
                 <span class="when">{time(e.start)}</span>
@@ -93,7 +173,6 @@
             {/if}
           {/each}
         </ul>
-        {#if isToday && data && !day.events.length}<p class="note">Nothing scheduled</p>{/if}
       {/if}
     </div>
   {/each}
@@ -205,70 +284,153 @@
     overflow: hidden;
   }
 
-  .timed {
-    display: grid;
-    grid-template-columns: 9.5em minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 12px;
-    padding: 6px 10px;
-    border-left: 3px solid var(--cal);
-    border-radius: 0 8px 8px 0;
-    font-size: 0.88rem;
-  }
-
-  .timed .when {
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .what {
+  /* Today: all-day events on the left, the timetable on the right. */
+  .day.today {
     display: flex;
     flex-direction: column;
-    min-width: 0;
+    height: 300px;
+    max-height: none;
+    overflow: hidden;
   }
 
-  .what .title,
-  .where {
+  .split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 16px;
+  }
+
+  .daily {
+    min-width: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .timetable {
+    --axis: 46px;
+    min-width: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    border-left: 1px solid var(--border);
+  }
+
+  .hours {
+    position: relative;
+  }
+
+  .hour {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+
+  .hour:first-child {
+    border-top: none;
+  }
+
+  .hour span {
+    position: absolute;
+    left: 6px;
+    top: -0.6em;
+    padding-right: 4px;
+    background: var(--surface);
+    font-size: 0.66rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .event {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 3px 7px;
+    border-left: 3px solid var(--cal);
+    border-radius: 0 6px 6px 0;
+    background: color-mix(in srgb, var(--cal) 20%, var(--surface));
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+
+  .event .title {
+    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .where {
-    font-size: 0.75rem;
+  .event .when {
+    font-size: 0.7rem;
     color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  /* A narrow today (half a screen): the time goes above the title instead of beside it. */
-  @container (max-width: 480px) {
-    .timed {
-      grid-template-columns: minmax(0, 1fr) auto;
-      row-gap: 1px;
-    }
-
-    .timed .when {
-      grid-column: 1 / -1;
-      font-size: 0.75rem;
-    }
+  /* A short event: time beside the title, on one line. */
+  .event.short {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    padding-block: 1px;
   }
 
-  .timed.past {
+  .event.past {
     opacity: 0.45;
   }
 
-  .timed.now {
-    background: color-mix(in srgb, var(--cal) 12%, transparent);
+  .event.now {
+    background: color-mix(in srgb, var(--cal) 34%, var(--surface));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cal) 60%, transparent);
   }
 
-  .badge {
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--cal);
-    color: var(--bg);
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
+  .nowline {
+    position: absolute;
+    left: var(--axis);
+    right: 0;
+    height: 2px;
+    margin-top: -1px;
+    background: #f7768e;
+    pointer-events: none;
+  }
+
+  .nowline::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: inherit;
+  }
+
+  /* A narrow today (half a screen): all-day events above the timetable. */
+  @container (max-width: 480px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .daily {
+      max-height: 64px;
+    }
+
+    .daily h3 {
+      display: none;
+    }
   }
 
   .note {
