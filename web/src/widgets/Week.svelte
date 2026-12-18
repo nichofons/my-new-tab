@@ -121,7 +121,6 @@
         <div class="split">
           <div class="daily">
             {#if allDay.length}
-              <h3>All day</h3>
               <ul>
                 {#each allDay as e, i (i)}
                   <li class="allday" style:--cal={color(e.calendar)} title={e.title}>{e.title}</li>
@@ -308,15 +307,6 @@
     scrollbar-width: thin;
   }
 
-  h3 {
-    margin: 0 0 8px;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
   .timetable {
     --axis: 46px;
     min-width: 0;
@@ -426,10 +416,6 @@
 
     .daily {
       max-height: 64px;
-    }
-
-    .daily h3 {
-      display: none;
     }
   }
 
