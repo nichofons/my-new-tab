@@ -1,6 +1,8 @@
 <script lang="ts">
   // Settings: secrets (write-only, saved one at a time) and config.json (edited here, saved together).
   // The server applies both at once; open new tabs reload by themselves.
+  import ProfileMode from './ProfileMode.svelte';
+  import { profileMode } from '../lib/profile';
   import { HttpError, openEvents } from '../lib/api';
   import { saveConfig, settingsApi, type Cfg, type Settings } from '../lib/settings';
   import StartServer from '../components/StartServer.svelte';
@@ -105,6 +107,8 @@
     <h1>Settings</h1>
   </header>
 
+  <ProfileMode />
+
   {#if status === 'loading'}
     <p class="state">Loading…</p>
   {:else if status === 'offline'}
@@ -115,7 +119,11 @@
     </div>
   {:else if status === 'locked'}
     <div class="state">
-      <p><strong>Privacy mode is on.</strong> Settings stay hidden while you're live.</p>
+      {#if profileMode() === 'stream'}
+        <p><strong>This is your streaming profile.</strong> The other settings stay hidden here; change them from another profile.</p>
+      {:else}
+        <p><strong>Privacy mode is on.</strong> Settings stay hidden while you're live.</p>
+      {/if}
     </div>
   {:else if settings && draft}
     <div class="layout">

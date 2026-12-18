@@ -1,6 +1,7 @@
 // Talks to the local Python server. Types come from its OpenAPI schema: run `npm run gen:types`
 // after changing a widget's pydantic model.
 import type { components } from './api-types';
+import { profileHeaders, profileMode } from './profile';
 
 export type Bootstrap = components['schemas']['Bootstrap'];
 export type Widgets = Bootstrap['widgets'];
@@ -11,7 +12,7 @@ export type ManualMode = PrivacyInfo['manual'];
 export const SERVER = 'http://127.0.0.1:7777';
 
 async function getJson<T>(path: string, timeoutMs: number): Promise<T> {
-  const res = await fetch(SERVER + path, { signal: AbortSignal.timeout(timeoutMs) });
+  const res = await fetch(SERVER + path, { headers: profileHeaders(), signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }
@@ -27,7 +28,7 @@ export function fetchHealth(timeoutMs = 1500): Promise<components['schemas']['Se
 export async function setPrivacyMode(mode: ManualMode): Promise<PrivacyInfo> {
   const res = await fetch(SERVER + '/api/privacy', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...profileHeaders() },
     body: JSON.stringify({ mode }),
     signal: AbortSignal.timeout(3000),
   });
@@ -42,7 +43,8 @@ export function openEvents(
   onConfig: () => void = () => {},
   onLayout: () => void = () => {},
 ): EventSource {
-  const es = new EventSource(SERVER + '/api/events');
+  const mode = profileMode();
+  const es = new EventSource(SERVER + '/api/events' + (mode === 'auto' ? '' : `?profile=${mode}`));
   es.addEventListener('privacy', (e) => onPrivacy(JSON.parse((e as MessageEvent).data)));
   es.addEventListener('tasks', () => onTasks()); // carries no data: fetch the list
   es.addEventListener('config', () => onConfig()); // settings saved: reload everything
@@ -74,7 +76,7 @@ export class HttpError extends Error {
 export async function send<T>(method: string, path: string, body?: unknown, timeoutMs = 3000): Promise<T> {
   const res = await fetch(SERVER + path, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: body === undefined ? profileHeaders() : { 'Content-Type': 'application/json', ...profileHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });

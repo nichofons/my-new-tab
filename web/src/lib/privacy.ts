@@ -25,6 +25,10 @@ export function nextManualMode(p: PrivacyInfo): ManualMode {
 
 export function describe(p: PrivacyInfo): string {
   switch (p.reason) {
+    case 'profile-stream':
+      return 'Streaming profile: always private. Change it under Settings → This Firefox profile.';
+    case 'profile-everyday':
+      return 'Off-stream profile: never private, even while you are live. Change it under Settings → This Firefox profile.';
     case 'manual-on':
       return 'Privacy mode is on (turned on by hand). Click to follow OBS again.';
     case 'manual-off':

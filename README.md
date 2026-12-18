@@ -240,6 +240,21 @@ virtual camera turn it on, and change each widget's level (`public`, `redact` or
 - **Failing safe:** if OBS disconnects mid-stream or the server restarts, privacy mode stays on until OBS
   confirms the stream has stopped. If OBS crashed during a stream, use the shield to turn it off.
 
+### A separate Firefox profile for streaming
+
+If you stream from one Firefox profile and browse in another, give each its own mode under
+**Settings → This Firefox profile**. Each profile keeps its own choice:
+
+- **Streaming profile:** always private, live or not, so there's nothing to forget. The rest of Settings stays
+  locked in this profile. Change settings from your other profile.
+- **Off-stream profile:** never private, even while you're live, so your tasks and calendar stay visible on the
+  screen that isn't captured.
+- **Automatic** (the default): follows OBS and the shield, as described above.
+
+It's one extension for both profiles. Each page tells the server its mode with every request, and the server
+decides what to send. In a streaming or off-stream profile, the shield only shows the profile's state. Clicking it
+would change privacy for your other profiles. Switching a profile's mode clears its offline copy of the page.
+
 ## Start the server at login
 
 ```powershell

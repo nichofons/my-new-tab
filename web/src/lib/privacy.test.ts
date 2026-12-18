@@ -6,6 +6,7 @@ const info = (over: Partial<PrivacyInfo> = {}): PrivacyInfo => ({
   active: false,
   reason: 'off',
   manual: 'auto',
+  profile: 'auto',
   obs: { enabled: true, connected: true, streaming: false, recording: null, virtualcam: null, error: null },
   showIndicator: true,
   hiddenWidgets: 'placeholder',
