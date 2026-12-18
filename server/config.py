@@ -160,6 +160,13 @@ class PrivacyConfig(BaseModel):
     widgets: dict[str, PrivacyLevel] = {}
 
 
+class LanConfig(BaseModel):
+    # Let other devices on your network read widget data, each with its own token (see server/clients.py).
+    enabled: bool = False
+    # The address to listen on when enabled: 0.0.0.0 is every network this PC is on.
+    bind: str = "0.0.0.0"
+
+
 class Config(_Section):
     theme: str = "dark"
     # Your time zone: decides what "today" and "tomorrow" mean for tasks.
@@ -174,6 +181,7 @@ class Config(_Section):
     tasks: _Section = Field(default_factory=_Section)
     anki: AnkiConfig = Field(default_factory=AnkiConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
+    lan: LanConfig = Field(default_factory=LanConfig)
 
     _zone = field_validator("timezone")(_check_zone)
 

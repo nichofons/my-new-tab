@@ -33,6 +33,9 @@ PROFILES: tuple[Profile, ...] = ("auto", "stream", "everyday")
 
 def profile_of(request: Request) -> Profile:
     """The asking page's profile mode: the X-Profile header, or ?profile= (EventSource can't send headers)."""
+    client = getattr(request.state, "client", None)
+    if client is not None:  # a device on the network: its own fixed profile, whatever it asks for
+        return client.profile
     value = (request.headers.get("x-profile") or request.query_params.get("profile") or "auto").lower()
     return value if value in PROFILES else "auto"  # type: ignore[return-value]
 

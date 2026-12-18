@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, create_model
 
 from . import __version__
+from . import clients
 from . import layout as layouts_store
 from .layout import Layouts
 from .cache import WidgetCache
@@ -126,22 +127,44 @@ app.include_router(settings_router)
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    """Only answer the extension (and the local dev server), never arbitrary web pages."""
-    if request.headers.get("host") not in ALLOWED_HOSTS:
-        return JSONResponse({"detail": "bad host"}, status_code=403)
+    """Answer the extension (and the local dev server), and LAN clients with a token. Never arbitrary web pages."""
     origin = request.headers.get("origin")
-    if not origin_allowed(origin):
-        return JSONResponse({"detail": "origin not allowed"}, status_code=403)
+    if request.headers.get("host") in ALLOWED_HOSTS:
+        if not origin_allowed(origin):
+            return JSONResponse({"detail": "origin not allowed"}, status_code=403)
+        methods, headers = "GET, POST, PUT, PATCH, DELETE", "Content-Type, X-Profile"
+    else:
+        # Another device, or a page using this PC's network address. Only with "lan" on, and only with a client's token.
+        # The token also defeats DNS rebinding: a web page can pick the Host but can't know a token.
+        if not request.app.state.config.lan.enabled:
+            return JSONResponse({"detail": "bad host"}, status_code=403)
+        if request.method == "OPTIONS" and origin and clients.any_origin(origin):
+            response = JSONResponse({})  # preflight: browsers send it without the token
+            _cors(response, origin, "GET", "Authorization")
+            return response
+        client = clients.find(clients.token_of(request))
+        if client is None:
+            return JSONResponse({"detail": "token required"}, status_code=401)
+        if origin and origin not in client.origins:
+            return JSONResponse({"detail": "origin not allowed"}, status_code=403)
+        if not clients.allowed(client, request.method, request.url.path):
+            return JSONResponse({"detail": "not allowed for this client"}, status_code=403)
+        request.state.client = client
+        methods, headers = "GET", "Authorization"
     if request.method == "OPTIONS":  # CORS preflight from an allowed origin
         response = JSONResponse({})
     else:
         response = await call_next(request)
     if origin:
-        response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Profile"
-        response.headers["Vary"] = "Origin"
+        _cors(response, origin, methods, headers)
     return response
+
+
+def _cors(response: Response, origin: str, methods: str, headers: str) -> None:
+    response.headers["Access-Control-Allow-Origin"] = origin
+    response.headers["Access-Control-Allow-Methods"] = methods
+    response.headers["Access-Control-Allow-Headers"] = headers
+    response.headers["Vary"] = "Origin"
 
 
 @app.get("/api/health")
@@ -168,6 +191,27 @@ async def bootstrap(request: Request) -> Bootstrap:
         layout=layouts_store.visible(layouts_store.load(cache.ctx.db), groups),
         search=request.app.state.config.search,
     )
+
+
+class ClientBootstrap(BaseModel):
+    client: str
+    privacy: PrivacyInfo
+    widgets: dict[str, WidgetEntry]  # only the widgets this client may read
+
+
+@app.get("/api/client", responses={404: {}})
+async def client_bootstrap(request: Request) -> ClientBootstrap:
+    """A LAN client's own view: its name, privacy state and every widget it may read, in one call."""
+    client: clients.Client | None = getattr(request.state, "client", None)
+    if client is None:
+        raise HTTPException(404, "only for LAN clients")
+    cache: WidgetCache = request.app.state.cache
+    state: PrivacyState = request.app.state.privacy
+    info = state.info(profile_of(request))
+    mine = [w for w in WIDGETS.values() if clients.client_can_read(client, w.id)]
+    entries = await asyncio.gather(*(cache.get(w) for w in mine))
+    return ClientBootstrap(client=client.name, privacy=info,
+                           widgets={w.id: apply_privacy(w, e, state, info.active) for w, e in zip(mine, entries)})
 
 
 @app.get("/api/privacy")

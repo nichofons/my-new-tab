@@ -285,6 +285,31 @@ It's one extension for both profiles. Each page tells the server its mode with e
 decides what to send. In a streaming or off-stream profile, the shield only shows the profile's state. Clicking it
 would change privacy for your other profiles. Switching a profile's mode clears its offline copy of the page.
 
+## Other devices on your network
+
+Off unless `config.json` has `"lan": {"enabled": true}`; restart the server after changing it. The server then
+listens on every network this PC is on (`"bind"`, default `0.0.0.0`), and Windows Firewall needs to let
+`pythonw.exe` in (the "My New Tab (LAN)" rule).
+
+Each device gets its own token:
+
+```
+.venv\Scripts\python -m server.clients add tablet --widget weather --widget calendar --profile auto
+.venv\Scripts\python -m server.clients list
+.venv\Scripts\python -m server.clients remove tablet
+```
+
+The device sends it as `Authorization: Bearer <token>` (or `?token=`, which ends up in the server log). It can
+only read, only the widgets it was given (none listed means all), and privacy mode follows its own `--profile`.
+`GET /api/client` returns everything it may see in one call. Clients are kept in `data/clients.json`
+(git-ignored). Add `--origin http://IP:PORT` for a web page on another device that calls the server from script.
+
+**Known gap, accepted:** the server treats a request as coming from this PC when its `Host` header is
+`127.0.0.1:7777` or `localhost:7777`, and any device can write that header. So while LAN access is on, anything on
+your network can skip the token and use the full local API: read tasks, calendar and bookmarks, change settings,
+overwrite (not read) secrets, and switch privacy mode. Secret values are never returned. The fix, if it's ever
+needed, is to check the connection's real address (`request.client.host` is 127.0.0.1 or ::1) as well.
+
 ## Start the server at login
 
 ```powershell

@@ -429,6 +429,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Client Bootstrap
+         * @description A LAN client's own view: its name, privacy state and every widget it may read, in one call.
+         */
+        get: operations["client_bootstrap_api_client_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/privacy": {
         parameters: {
             query?: never;
@@ -753,6 +773,16 @@ export interface components {
              */
             calendar: number;
         };
+        /** ClientBootstrap */
+        ClientBootstrap: {
+            /** Client */
+            client: string;
+            privacy: components["schemas"]["PrivacyInfo"];
+            /** Widgets */
+            widgets: {
+                [key: string]: components["schemas"]["WidgetEntry"];
+            };
+        };
         /** CompleteRequest */
         CompleteRequest: {
             /**
@@ -792,6 +822,7 @@ export interface components {
             tasks?: components["schemas"]["_Section"];
             anki?: components["schemas"]["AnkiConfig"];
             privacy?: components["schemas"]["PrivacyConfig"];
+            lan?: components["schemas"]["LanConfig"];
         } & {
             [key: string]: unknown;
         };
@@ -883,6 +914,19 @@ export interface components {
             icon: string;
             /** Isday */
             isDay: boolean;
+        };
+        /** LanConfig */
+        LanConfig: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Bind
+             * @default 0.0.0.0
+             */
+            bind: string;
         };
         /** LayoutItem */
         LayoutItem: {
@@ -2460,6 +2504,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Bootstrap"];
                 };
+            };
+        };
+    };
+    client_bootstrap_api_client_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientBootstrap"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
