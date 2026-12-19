@@ -3,7 +3,8 @@
   // visible while you stream. Addresses are write-only: the page only ever sees the calendars' names.
   import { HttpError, send, type Widgets } from '../lib/api';
 
-  let { safeOnStream = $bindable() }: { safeOnStream: string[] } = $props();
+  let { safeOnStream = $bindable(), busyOnStream = $bindable([]) }: { safeOnStream: string[]; busyOnStream: string[] } =
+    $props();
 
   type Entry = Widgets['calendar'];
   let names = $state<string[] | null>(null);
@@ -60,10 +61,17 @@
 
   // Calendars listed in the setting but not read right now (renamed, removed, or failing) stay listed, so
   // nothing is dropped from the setting by accident.
-  const all = $derived([...new Set([...(names ?? []), ...safeOnStream])].filter(Boolean));
+  const all = $derived([...new Set([...(names ?? []), ...safeOnStream, ...busyOnStream])].filter(Boolean));
 
-  function toggle(name: string, on: boolean): void {
-    safeOnStream = on ? [...safeOnStream, name] : safeOnStream.filter((n) => n !== name);
+  type Mode = 'hidden' | 'busy' | 'shown';
+  const modeOf = (name: string): Mode =>
+    safeOnStream.includes(name) ? 'shown' : busyOnStream.includes(name) ? 'busy' : 'hidden';
+
+  function setMode(name: string, mode: Mode): void {
+    safeOnStream = safeOnStream.filter((n) => n !== name);
+    busyOnStream = busyOnStream.filter((n) => n !== name);
+    if (mode === 'shown') safeOnStream = [...safeOnStream, name];
+    if (mode === 'busy') busyOnStream = [...busyOnStream, name];
   }
 </script>
 
@@ -95,19 +103,28 @@
 {:else if setupNeeded && !all.length}
   <p class="help">Your calendars appear here once you've added a secret iCal address.</p>
 {:else}
-  <p class="help">Ticked calendars stay on the strip while you're live. The others are hidden: their events and names never leave the server.</p>
+  <p class="help">
+    What each calendar shows while you're live. <b>Shown</b>: everything. <b>Busy only</b>: a "Busy" block at the event's
+    time, without its title or place. <b>Hidden</b>: nothing. The calendars' names never go on stream unless shown.
+  </p>
   <div class="list">
     {#each all as name (name)}
-      <label class="check">
-        {#if name === holidays}
-          <input type="checkbox" checked disabled />
-          {name} <span class="muted">· public, always shown</span>
-        {:else}
-          <input type="checkbox" checked={safeOnStream.includes(name)} onchange={(e) => toggle(name, e.currentTarget.checked)} />
+      <div class="mode">
+        <span>
           {name}
+          {#if name === holidays}<span class="muted">· public</span>{/if}
+          {#if names && !names.includes(name)}<span class="muted">· not read right now</span>{/if}
+        </span>
+        {#if name === holidays}
+          <select disabled><option>Shown</option></select>
+        {:else}
+          <select aria-label="{name} while you stream" value={modeOf(name)} onchange={(e) => setMode(name, e.currentTarget.value as Mode)}>
+            <option value="hidden">Hidden</option>
+            <option value="busy">Busy only</option>
+            <option value="shown">Shown</option>
+          </select>
         {/if}
-        {#if names && !names.includes(name)}<span class="muted">· not read right now</span>{/if}
-      </label>
+      </div>
     {/each}
   </div>
 {/if}
@@ -173,6 +190,24 @@
     margin: 6px 0 0;
     font-size: 0.8rem;
     color: var(--warn);
+  }
+
+  .mode {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .mode > span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mode select {
+    flex: none;
+    width: auto;
+    min-width: 9em;
   }
 
   .muted {

@@ -116,6 +116,8 @@ SearchEngine = Literal["google", "duckduckgo", "bing", "brave", "startpage", "ka
 class CalendarConfig(_Section):
     # Calendars still shown while you stream, by name (as Google Calendar names them). The rest are hidden.
     safeOnStream: list[str] = []
+    # Calendars shown as "Busy" while you stream: their events keep their times, but not their titles or places.
+    busyOnStream: list[str] = []
     # US public holidays from Google's public holiday calendar, added to yours. Public, so shown on stream too.
     holidays: bool = True
 

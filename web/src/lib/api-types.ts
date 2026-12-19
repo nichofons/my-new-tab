@@ -740,6 +740,11 @@ export interface components {
              */
             safeOnStream: string[];
             /**
+             * Busyonstream
+             * @default []
+             */
+            busyOnStream: string[];
+            /**
              * Holidays
              * @default true
              */
@@ -763,6 +768,11 @@ export interface components {
              * @default []
              */
             safe: boolean[];
+            /**
+             * Busy
+             * @default []
+             */
+            busy: boolean[];
             /**
              * Hiddencalendars
              * @default 0

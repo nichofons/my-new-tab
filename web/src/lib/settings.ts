@@ -16,7 +16,7 @@ export type Cfg = S['Config'] & {
   twitch: S['TwitchConfig'];
   youtube: S['YouTubeConfig'];
   anki: S['AnkiConfig'];
-  calendar: S['CalendarConfig'] & { safeOnStream: string[]; holidays: boolean };
+  calendar: S['CalendarConfig'] & { safeOnStream: string[]; busyOnStream: string[]; holidays: boolean };
   privacy: S['PrivacyConfig'] & { obs: S['ObsConfig'] };
 };
 

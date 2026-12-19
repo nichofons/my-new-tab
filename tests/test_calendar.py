@@ -102,6 +102,7 @@ def test_private_calendars_hidden_in_privacy_mode(client, monkeypatch):
     client.mock.get(URL).mock(return_value=httpx.Response(200, content=personal))
     client.mock.get(other).mock(return_value=httpx.Response(200, content=streams))
     client.app.state.config.calendar.safeOnStream = ["Streams"]
+    client.app.state.config.calendar.busyOnStream = []  # the example config has Personal as busy-only
     client.get("/api/widgets/calendar?refresh=true", headers=EXT)
 
     def todays(entry):
@@ -137,6 +138,7 @@ def test_us_holidays_on_by_default_and_shown_on_stream(client, monkeypatch):
     client.mock.get(URL).mock(return_value=httpx.Response(200, content=personal))
     client.mock.get(HOLIDAYS_URL).mock(return_value=httpx.Response(200, content=holidays))
     client.app.state.config.calendar.holidays = True
+    client.app.state.config.calendar.busyOnStream = []
     data = client.get("/api/widgets/calendar?refresh=true", headers=EXT).json()["data"]
     assert data["calendars"] == ["Personal", "Holidays in United States"]  # yours first: colours don't change
     assert data["holidays"] == "Holidays in United States" and data["safe"] == [False, True]
@@ -182,3 +184,28 @@ def test_semicolons_separate_calendars_too(monkeypatch):
     from server.widgets.calendar import calendar_urls
     monkeypatch.setenv("CALENDAR_ICS_URLS", f"{URL};https://example.com/b.ics, https://example.com/c.ics")
     assert calendar_urls() == [URL, "https://example.com/b.ics", "https://example.com/c.ics"]
+
+
+def test_busy_only_calendars_show_times_not_titles(client, monkeypatch):
+    today = dt.datetime.now(ZoneInfo(client.app.state.config.timezone)).date()
+    stamp = today.strftime("%Y%m%d")
+    personal = ics(event("dr", "SUMMARY:Doctor", "LOCATION:Clinic",
+                         f"DTSTART;TZID=America/Los_Angeles:{stamp}T090000",
+                         f"DTEND;TZID=America/Los_Angeles:{stamp}T100000"), name="Personal")
+    other = "https://example.com/secret.ics"
+    secret = ics(event("x", "SUMMARY:Secret thing", f"DTSTART;TZID=America/Los_Angeles:{stamp}T120000",
+                       f"DTEND;TZID=America/Los_Angeles:{stamp}T130000"), name="Secret")
+    monkeypatch.setenv("CALENDAR_ICS_URLS", f"{URL},{other}")
+    client.mock.get(URL).mock(return_value=httpx.Response(200, content=personal))
+    client.mock.get(other).mock(return_value=httpx.Response(200, content=secret))
+    client.app.state.config.calendar.busyOnStream = ["Personal"]
+    client.get("/api/widgets/calendar?refresh=true", headers=EXT)
+
+    client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
+    live = client.get("/api/bootstrap", headers=EXT).json()["widgets"]["calendar"]
+    [day] = [d for d in live["data"]["days"] if d["date"] == today.isoformat()]
+    [ev] = day["events"]
+    assert ev["title"] == "Busy" and ev["location"] == "" and ev["start"].endswith("09:00:00-08:00")
+    assert live["data"]["calendars"] == ["", ""] and live["data"]["hiddenCalendars"] == 1
+    for word in ("Doctor", "Clinic", "Personal", "Secret"):
+        assert word not in str(live)

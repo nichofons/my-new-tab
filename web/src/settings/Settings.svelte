@@ -215,7 +215,7 @@
             <a href="https://calendar.google.com/calendar/r/settings">Google Calendar</a> → Settings → your calendar → Integrate calendar → Secret address in iCal format.
           </p>
           <label class="check"><input type="checkbox" bind:checked={draft.calendar.holidays} /> Show US holidays</label>
-          <Calendar bind:safeOnStream={draft.calendar.safeOnStream} />
+          <Calendar bind:safeOnStream={draft.calendar.safeOnStream} bind:busyOnStream={draft.calendar.busyOnStream} />
         </section>
 
         <section id="anki" class="card">

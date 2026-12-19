@@ -37,7 +37,8 @@
   },
   "calendar": {
     "holidays": true,
-    "safeOnStream": ["Streams"]
+    "safeOnStream": ["Streams"],
+    "busyOnStream": ["Personal"]
   },
   "tasks": {
     "localList": { "enabled": true, "name": "Local" },

@@ -232,9 +232,11 @@ US public holidays are added by default, from Google's public holiday calendar. 
 Calendar → Show US holidays** (`calendar.holidays` in `config.json`). They're public, so they stay on the strip while
 you stream.
 
-While you stream, every calendar is hidden unless you tick it under **Settings → Calendar → While you stream**. That
-way a "Streams" calendar can stay on screen while your personal one doesn't. Hidden calendars' events and names
-never leave the server, and today's box says how many are hidden.
+While you stream, each calendar is **Hidden** (the default), **Busy only** or **Shown**, chosen under **Settings →
+Calendar → While you stream**. A "Streams" calendar can stay fully on screen, while a personal one shows only "Busy"
+blocks at the right times, so viewers see you're booked but not what for. Hidden calendars' events, busy calendars'
+titles and places, and the names of every calendar that isn't shown never leave the server. Today's box says how many
+calendars are hidden.
 
 ## Anki
 

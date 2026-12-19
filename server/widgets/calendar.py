@@ -7,8 +7,9 @@ expanded, times are shown in config.json's time zone, and an event spanning seve
 US public holidays come from Google's public holiday calendar (config.json → calendar.holidays, on by default). They
 are public, so they stay on the strip while you stream.
 
-While you stream, only the calendars named in config.json → calendar.safeOnStream (and the holidays) are sent; the
-others' events and names stay on the server.
+While you stream, calendars named in config.json → calendar.safeOnStream (and the holidays) are sent as they are.
+Those in calendar.busyOnStream are sent as "Busy" blocks: the times, not the titles or places. The others' events and
+names stay on the server.
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ class CalendarData(BaseModel):
     today: dt.date
     calendars: list[str]  # calendar names, in the order their addresses were given ("" if hidden while streaming)
     safe: list[bool] = []  # per calendar: still shown while you stream
+    busy: list[bool] = []  # per calendar: shown as "Busy" while you stream (times only)
     hiddenCalendars: int = 0  # how many calendars privacy mode is hiding right now
     setupNeeded: bool = False  # no secret iCal address yet
     holidays: str = ""  # the name of the built-in holidays calendar, if it's on
@@ -129,13 +131,23 @@ class CalendarWidget(Widget):
     privacy = "redact"  # only calendars marked safe on stream are sent while you're live
 
     def redact(self, data: CalendarData) -> CalendarData:
-        safe = data.safe + [False] * (len(data.calendars) - len(data.safe))
-        days = [d.model_copy(update={"events": [e for e in d.events if safe[e.calendar]]}) for d in data.days]
+        n = len(data.calendars)
+        safe = data.safe + [False] * (n - len(data.safe))
+        busy = [b and not s for b, s in zip(data.busy + [False] * (n - len(data.busy)), safe)]
+
+        def visible(e: CalendarEvent) -> list[CalendarEvent]:
+            if safe[e.calendar]:
+                return [e]
+            if busy[e.calendar]:
+                return [e.model_copy(update={"title": "Busy", "location": ""})]
+            return []
+
+        days = [d.model_copy(update={"events": [v for e in d.events for v in visible(e)]}) for d in data.days]
         return data.model_copy(update={
             "days": days,
-            "calendars": [n if s else "" for n, s in zip(data.calendars, safe)],
+            "calendars": [name if s else "" for name, s in zip(data.calendars, safe)],
             "failed": [],
-            "hiddenCalendars": safe.count(False),
+            "hiddenCalendars": sum(1 for s, b in zip(safe, busy) if not s and not b),
         })
 
     async def _read(self, ctx: WidgetContext, url: str) -> bytes:
@@ -175,7 +187,8 @@ class CalendarWidget(Widget):
         if len(failed) == len(urls):
             raise RuntimeError("Couldn't read your calendar")  # keeps the last good result
         shown = set(ctx.config.calendar.safeOnStream)
+        busy = set(ctx.config.calendar.busyOnStream)
         holiday_name = names[len(mine)] if holidays else ""
         return CalendarData(days=by_day(events, days, zone), today=today, calendars=names, failed=failed,
                             safe=[n in shown or i == len(mine) for i, n in enumerate(names)],
-                            setupNeeded=not mine, holidays=holiday_name)
+                            busy=[n in busy for n in names], setupNeeded=not mine, holidays=holiday_name)
