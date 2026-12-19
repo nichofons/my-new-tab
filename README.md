@@ -220,8 +220,9 @@ It reads your calendars' secret iCal addresses, so there's nothing to sign in to
 
 1. In Google Calendar, open **Settings**, pick your calendar under *Settings for my calendars*, and go to
    **Integrate calendar**.
-2. Copy **Secret address in iCal format** and paste it under **Settings → Secrets → Calendar**. For several
-   calendars, paste their addresses separated by commas. Each calendar gets its own colour.
+2. Copy **Secret address in iCal format**, paste it under **Settings → Calendar → Your calendars** and click
+   **Add**. Add more calendars the same way, one at a time; each gets its own colour. The × next to a calendar
+   removes it.
 
 Anyone with that address can read the calendar, so it's kept in `.env` like the other secrets, never in
 `config.json`. Repeating events are expanded and times are shown in your time zone (`timezone` in `config.json`). It

@@ -1,7 +1,7 @@
 """This week's events from your calendars, read from their secret iCal addresses (PLAN.md §4: read-only ICS).
 
 Google Calendar: Settings → (a calendar) → Integrate calendar → "Secret address in iCal format". Paste it under
-Settings → Secrets → Calendar; several calendars go in the same field, separated by commas. Repeating events are
+Settings → Calendar → Your calendars, one at a time (stored comma-separated in .env). Repeating events are
 expanded, times are shown in config.json's time zone, and an event spanning several days shows on each of them.
 
 US public holidays come from Google's public holiday calendar (config.json → calendar.holidays, on by default). They
@@ -61,8 +61,13 @@ class CalendarData(BaseModel):
 
 
 def calendar_urls() -> list[str]:
-    raw = os.environ.get(SECRET, "")
-    return [u.strip() for u in raw.split(",") if u.strip().startswith(("https://", "http://", "webcal://"))]
+    """Your calendars' addresses, in order. Stored comma-separated; Settings adds and removes them one at a time."""
+    raw = os.environ.get(SECRET, "").replace(";", ",")
+    return [u.strip() for u in raw.split(",") if is_calendar_url(u.strip())]
+
+
+def is_calendar_url(url: str) -> bool:
+    return url.startswith(("https://", "http://", "webcal://")) and "," not in url and ";" not in url
 
 
 AROUND = 3  # days shown before and after today

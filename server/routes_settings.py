@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from .config import (SECRETS, Config, PrivacyLevel, check_secret, config_path, obs_password, save_config,
                      secret_is_set, set_secret)
 from .obs import start_watcher, stop_watcher
+from .widgets.calendar import SECRET as CALENDAR_SECRET, calendar_urls, is_calendar_url
 
 log = logging.getLogger(__name__)
 
@@ -159,6 +160,69 @@ async def put_secrets(body: SecretsUpdate, request: Request) -> Settings:
         set_secret(k, v)
     await apply(request.app, request.app.state.config, secrets_changed=True)
     return current(request.app)
+
+
+class CalendarSource(BaseModel):
+    name: str  # as the calendar names itself, once read; "Calendar N" until then or if it can't be read
+    failed: bool = False
+
+
+class NewCalendar(BaseModel):
+    url: str = Field(min_length=8, max_length=500)
+
+
+def calendar_sources(app: FastAPI) -> list[CalendarSource]:
+    """Your calendars by name, in order. Their addresses are secret and never sent to the page."""
+    cached = app.state.cache._read("calendar")  # (data, time) of the last good read, or None
+    data = cached[0] if cached else {}
+    names = list(data.get("calendars") or [])
+    failed = set(data.get("failed") or [])
+    out = []
+    for i, _ in enumerate(calendar_urls()):
+        name = names[i] if i < len(names) and names[i] else f"Calendar {i + 1}"
+        out.append(CalendarSource(name=name, failed=name in failed))
+    return out
+
+
+async def _save_calendars(request: Request, urls: list[str]) -> list[CalendarSource]:
+    set_secret(CALENDAR_SECRET, ",".join(urls))
+    st = request.app.state
+    await st.cache.refresh(st.widgets["calendar"], again=True)  # read it now, so its name shows
+    st.bus.publish("config", {})  # open tabs reload their data
+    return calendar_sources(request.app)
+
+
+@router.get("/calendars")
+async def get_calendars(request: Request) -> list[CalendarSource]:
+    unlocked(request)
+    return calendar_sources(request.app)
+
+
+@router.post("/calendars")
+async def add_calendar(body: NewCalendar, request: Request) -> list[CalendarSource]:
+    """Add one calendar by its secret iCal address."""
+    unlocked(request)
+    url = body.url.strip()
+    if not is_calendar_url(url):
+        raise HTTPException(422, "Paste the calendar's iCal address: it starts with https:// or webcal://")
+    try:
+        check_secret(CALENDAR_SECRET, url)
+    except ValueError:
+        raise HTTPException(422, "That address has spaces or unusual characters in it") from None
+    urls = calendar_urls()
+    if url in urls:
+        raise HTTPException(409, "That calendar is already added")
+    return await _save_calendars(request, urls + [url])
+
+
+@router.delete("/calendars/{index}")
+async def remove_calendar(index: int, request: Request) -> list[CalendarSource]:
+    """Remove the calendar at `index` (its place in the list)."""
+    unlocked(request)
+    urls = calendar_urls()
+    if not 0 <= index < len(urls):
+        raise HTTPException(404, "No such calendar: reload the page")
+    return await _save_calendars(request, urls[:index] + urls[index + 1:])
 
 
 @router.get("/geocode")

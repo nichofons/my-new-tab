@@ -142,7 +142,7 @@
 
         <section id="secrets" class="card">
           <h2>Secrets</h2>
-          <Secrets secrets={settings.secrets} onsaved={(s) => (settings = { ...settings!, secrets: s.secrets })} />
+          <Secrets secrets={settings.secrets.filter((s) => s.key !== 'CALENDAR_ICS_URLS')} onsaved={(s) => (settings = { ...settings!, secrets: s.secrets })} />
         </section>
 
         <section id="general" class="card">
@@ -211,8 +211,8 @@
         <section id="calendar" class="card">
           <h2>Calendar</h2>
           <p class="help">
-            Your events from the three days before today to the three days after, in a strip under the clock. Paste your Google Calendar's secret iCal address under
-            <a href="#secrets">Secrets</a> (Google Calendar → Settings → your calendar → Integrate calendar).
+            Your events from the three days before today to the three days after, in a strip under the clock. Add each calendar by its secret iCal address:
+            <a href="https://calendar.google.com/calendar/r/settings">Google Calendar</a> → Settings → your calendar → Integrate calendar → Secret address in iCal format.
           </p>
           <label class="check"><input type="checkbox" bind:checked={draft.calendar.holidays} /> Show US holidays</label>
           <Calendar bind:safeOnStream={draft.calendar.safeOnStream} />

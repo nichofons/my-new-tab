@@ -113,7 +113,7 @@
       {:else if isToday && data?.setupNeeded}
         <p class="note">
           Show your Google Calendar here: paste its secret iCal address in
-          <a href="./settings.html#secrets">Settings</a>.
+          <a href="./settings.html#calendar">Settings → Calendar</a>.
         </p>
       {:else if isToday}
         {@const allDay = day.events.filter((e) => e.allDay)}

@@ -222,8 +222,7 @@ SECRETS: list[Secret] = [
            help="YouTube Data API v3 key from Google Cloud Console. Without it, only new uploads show (no live or upcoming).",
            url="https://console.cloud.google.com/apis/credentials"),
     Secret(key="CALENDAR_ICS_URLS", label="Secret iCal address", group="Calendar",
-           help="Google Calendar → Settings → (your calendar) → Integrate calendar → Secret address in iCal format. "
-                "Several calendars: separate their addresses with commas.",
+           help="Added and removed one at a time under Settings → Calendar.",
            url="https://calendar.google.com/calendar/r/settings"),
     Secret(key="ANKICONNECT_API_KEY", label="AnkiConnect key", group="Anki",
            help="Only if you set an apiKey in AnkiConnect's config (Tools → Add-ons → AnkiConnect → Config). "

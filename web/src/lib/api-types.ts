@@ -372,6 +372,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calendars */
+        get: operations["get_calendars_api_settings_calendars_get"];
+        put?: never;
+        /**
+         * Add Calendar
+         * @description Add one calendar by its secret iCal address.
+         */
+        post: operations["add_calendar_api_settings_calendars_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/calendars/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Calendar
+         * @description Remove the calendar at `index` (its place in the list).
+         */
+        delete: operations["remove_calendar_api_settings_calendars__index__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/geocode": {
         parameters: {
             query?: never;
@@ -783,6 +824,16 @@ export interface components {
              */
             calendar: number;
         };
+        /** CalendarSource */
+        CalendarSource: {
+            /** Name */
+            name: string;
+            /**
+             * Failed
+             * @default false
+             */
+            failed: boolean;
+        };
         /** ClientBootstrap */
         ClientBootstrap: {
             /** Client */
@@ -962,6 +1013,11 @@ export interface components {
              * @enum {string}
              */
             mode: "auto" | "on" | "off";
+        };
+        /** NewCalendar */
+        NewCalendar: {
+            /** Url */
+            url: string;
         };
         /** NewsConfig */
         NewsConfig: {
@@ -2433,6 +2489,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Settings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendars_api_settings_calendars_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSource"][];
+                };
+            };
+        };
+    };
+    add_calendar_api_settings_calendars_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCalendar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSource"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_calendar_api_settings_calendars__index__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSource"][];
                 };
             };
             /** @description Validation Error */

@@ -153,3 +153,32 @@ def test_holidays_alone_still_ask_for_your_calendar(client, monkeypatch):
     client.app.state.config.calendar.holidays = True
     data = client.get("/api/widgets/calendar?refresh=true", headers=EXT).json()["data"]
     assert data["setupNeeded"] is True and data["calendars"] == ["Holidays in United States"]
+
+
+def test_add_and_remove_calendars_one_at_a_time(client, monkeypatch):
+    other = "https://example.com/streams.ics"
+    monkeypatch.delenv("CALENDAR_ICS_URLS", raising=False)
+    client.mock.get(URL).mock(return_value=httpx.Response(200, content=ics(name="Personal")))
+    client.mock.get(other).mock(return_value=httpx.Response(200, content=ics(name="Streams")))
+
+    assert client.get("/api/settings/calendars", headers=EXT).json() == []
+    r = client.post("/api/settings/calendars", json={"url": URL}, headers=EXT)
+    assert r.status_code == 200 and [c["name"] for c in r.json()] == ["Personal"]
+    r = client.post("/api/settings/calendars", json={"url": " webcal://example.com/streams.ics "}, headers=EXT)
+    assert [c["name"] for c in r.json()] == ["Personal", "Streams"]
+    assert URL not in r.text  # addresses are secret: only names go to the page
+
+    assert client.post("/api/settings/calendars", json={"url": URL}, headers=EXT).status_code == 409
+    assert client.post("/api/settings/calendars", json={"url": "not a calendar"}, headers=EXT).status_code == 422
+
+    r = client.delete("/api/settings/calendars/0", headers=EXT)
+    assert [c["name"] for c in r.json()] == ["Streams"]
+    assert client.delete("/api/settings/calendars/5", headers=EXT).status_code == 404
+    data = client.get("/api/widgets/calendar", headers=EXT).json()["data"]
+    assert data["calendars"] == ["Streams"]
+
+
+def test_semicolons_separate_calendars_too(monkeypatch):
+    from server.widgets.calendar import calendar_urls
+    monkeypatch.setenv("CALENDAR_ICS_URLS", f"{URL};https://example.com/b.ics, https://example.com/c.ics")
+    assert calendar_urls() == [URL, "https://example.com/b.ics", "https://example.com/c.ics"]
