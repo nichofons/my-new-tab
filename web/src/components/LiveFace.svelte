@@ -3,13 +3,14 @@
   import { SERVER } from '../lib/api';
   import type { Face } from '../lib/live';
 
-  let { face, size }: { face: Face; size: number } = $props();
+  // src: the picture's full address, when it isn't on this PC's server (the tablet tiles add their token).
+  let { face, size, src }: { face: Face; size: number; src?: string } = $props();
   let broken = $state(false);
 </script>
 
 <span class="face {face.site}" style:width="{size}px" style:height="{size}px">
   {#if face.avatar && !broken}
-    <img src={SERVER + face.avatar} alt={face.name} width={size} height={size} draggable="false" onerror={() => (broken = true)} />
+    <img src={src ?? SERVER + face.avatar} alt={face.name} width={size} height={size} draggable="false" onerror={() => (broken = true)} />
   {:else}
     <span class="letter">{face.name.slice(0, 1).toUpperCase()}</span>
   {/if}
