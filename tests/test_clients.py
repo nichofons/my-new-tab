@@ -75,3 +75,36 @@ def test_lan_cors_only_for_the_clients_origins(lan):
 def test_this_pc_unchanged_with_lan_on(lan):
     assert lan.get("/api/bootstrap", headers={"Origin": "moz-extension://abc-123"}).status_code == 200
     assert lan.get("/api/health", headers={"Origin": "https://evil.example"}).status_code == 403
+
+
+def test_tablet_pages_load_without_a_token_but_data_needs_one(lan, tmp_path, monkeypatch):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "tablet.html").write_text("<html></html>")
+    (dist / "assets" / "a.js").write_text("x")
+    monkeypatch.setattr("server.app.TABLET_DIST", dist)
+    assert lan.get("/tp/live", headers=LAN).status_code == 200
+    assert lan.get("/tp/assets/a.js", headers=LAN).status_code == 200
+    assert lan.get("/tp/assets/..%2F..%2Fconfig.json", headers=LAN).status_code in (401, 403, 404)
+    assert lan.get("/api/client", headers=LAN).status_code == 401
+
+
+def test_tablet_pages_call_home_without_cors(lan):
+    same = {**LAN, "Origin": f"http://{LAN['Host']}"}
+    assert lan.get("/api/client?token=tab-token", headers=same).status_code == 200
+
+
+def test_tablet_assets_load_with_their_own_origin(lan, tmp_path, monkeypatch):
+    # Module scripts are fetched in CORS mode, so the browser sends the page's own origin.
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "assets" / "a.js").write_text("x")
+    monkeypatch.setattr("server.app.TABLET_DIST", dist)
+    same = {**LAN, "Origin": f"http://{LAN['Host']}"}
+    assert lan.get("/tp/assets/a.js", headers=same).status_code == 200
+    assert lan.get("/tp/assets/a.js", headers={**LAN, "Origin": "https://evil.example"}).status_code == 401
+
+
+def test_lan_clients_get_no_event_stream(lan):
+    # Long-lived streams used up the browser's 6 connections per server and stalled tiles; clients poll instead.
+    assert lan.get("/api/events?token=pc2-token", headers=LAN).status_code == 403

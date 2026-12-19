@@ -298,13 +298,13 @@ listens on every network this PC is on (`"bind"`, default `0.0.0.0`), and Window
 Each device gets its own token:
 
 ```
-.venv\Scripts\python -m server.clients add tablet --widget weather --widget calendar --profile auto
+.venv\Scripts\python -m server.clients add tablet --widget weather --widget calendar
 .venv\Scripts\python -m server.clients list
 .venv\Scripts\python -m server.clients remove tablet
 ```
 
 The device sends it as `Authorization: Bearer <token>` (or `?token=`, which ends up in the server log). It can
-only read, only the widgets it was given (none listed means all), and privacy mode follows its own `--profile`.
+only read, only the widgets it was given (none listed means all), and privacy mode follows its own `--profile`: `everyday` (the default) never hides anything, `auto` follows OBS, `stream` always hides.
 `GET /api/client` returns everything it may see in one call. Clients are kept in `data/clients.json`
 (git-ignored). Add `--origin http://IP:PORT` for a web page on another device that calls the server from script.
 

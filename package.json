@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:tablet": "vite build --config vite.tablet.config.ts",
     "watch": "vite build --watch --mode development",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",

@@ -3,8 +3,8 @@
 Off unless config.json has "lan": {"enabled": true}. Each device is a client with its own token, made with
 `python -m server.clients add NAME`. Requests that don't come from this PC must carry that token (?token= or
 "Authorization: Bearer"), may only read, and only see the widgets the client was given. Privacy mode still
-applies: the client's profile decides whether it follows OBS ("auto"), always gets the on-stream view
-("stream"), or never does ("everyday").
+applies: the client's profile decides whether it never gets the on-stream view ("everyday", the default),
+follows OBS ("auto"), or always gets it ("stream").
 
 Clients live in data/clients.json (git-ignored), so tokens never end up in config.json.
 """
@@ -31,7 +31,7 @@ CLIENTS_FILE = DATA_DIR / "clients.json"
 class Client(BaseModel):
     name: str
     token: str
-    profile: Profile = "auto"
+    profile: Profile = "everyday"  # off-stream by default: a device by your desk isn't on camera
     widgets: list[str] = []  # the widgets this client may read; empty means all of them
     origins: list[str] = []  # browser pages allowed to call from script (CORS), e.g. http://192.168.1.20:3000
 
@@ -87,16 +87,26 @@ def any_origin(origin: str, data: ClientList | None = None) -> bool:
 
 
 # What a client may call: reading only. Writes (tasks, settings, layout, privacy override) stay on this PC.
+# No event stream: each one holds a connection open, and a browser allows only 6 per server, so a few tiles
+# that reload (switching Touch Portal pages) used them all up and stalled. Clients poll /api/privacy instead.
 _READ = [
     re.compile(r"^/api/health$"),
     re.compile(r"^/api/client$"),
     re.compile(r"^/api/privacy$"),
-    re.compile(r"^/api/events$"),
     re.compile(r"^/api/widgets/(?P<widget>[a-z_]+)$"),
     re.compile(r"^/api/twitch/(avatar|thumb)/[^/]+$"),
     re.compile(r"^/api/youtube/(avatar|thumb)/[^/]+$"),
     re.compile(r"^/api/news/image/[^/]+$"),
 ]
+# The tablet pages themselves (/tp/...): static files with no data in them, so they load without a token.
+# The data they show comes from /api/client, which needs one.
+PAGE = re.compile(r"^/tp(/[A-Za-z0-9_.-]+)*/?$")
+
+
+def is_page(method: str, path: str) -> bool:
+    return method in ("GET", "HEAD") and bool(PAGE.match(path)) and ".." not in path
+
+
 _IMAGE_WIDGET = {"twitch": "twitch", "youtube": "youtube", "news": "news"}
 
 
@@ -123,7 +133,8 @@ def _main() -> None:
     sub = p.add_subparsers(dest="cmd", required=True)
     add = sub.add_parser("add", help="add a client (or replace its settings) and print its token")
     add.add_argument("name")
-    add.add_argument("--profile", choices=PROFILES, default="auto")
+    add.add_argument("--profile", choices=PROFILES, default="everyday",
+                     help="everyday (default, never hidden), stream (always hidden) or auto (follows OBS)")
     add.add_argument("--widget", action="append", default=[], help="a widget it may read; repeat; none means all")
     add.add_argument("--origin", action="append", default=[], help="a web page origin allowed to call it from script")
     add.add_argument("--new-token", action="store_true", help="replace an existing client's token")

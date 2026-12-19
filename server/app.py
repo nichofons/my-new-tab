@@ -10,7 +10,7 @@ from typing import Generic, Optional, TypeVar
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, create_model
 
 from . import __version__
@@ -18,7 +18,7 @@ from . import clients
 from . import layout as layouts_store
 from .layout import Layouts
 from .cache import WidgetCache
-from .config import PORT, PrivacyLevel, SearchConfig, load_config, obs_password
+from .config import PORT, ROOT, PrivacyLevel, SearchConfig, load_config, obs_password
 from .db import connect
 from .events import EventBus
 from .favicons import Favicons, domain_of
@@ -138,6 +138,10 @@ async def guard(request: Request, call_next):
         # The token also defeats DNS rebinding: a web page can pick the Host but can't know a token.
         if not request.app.state.config.lan.enabled:
             return JSONResponse({"detail": "bad host"}, status_code=403)
+        if origin == f"http://{request.headers.get('host')}":
+            origin = None  # the tablet pages loading their files or calling home: same origin, no CORS needed
+        if clients.is_page(request.method, request.url.path) and not origin:
+            return await call_next(request)
         if request.method == "OPTIONS" and origin and clients.any_origin(origin):
             response = JSONResponse({})  # preflight: browsers send it without the token
             _cors(response, origin, "GET", "Authorization")
@@ -165,6 +169,26 @@ def _cors(response: Response, origin: str, methods: str, headers: str) -> None:
     response.headers["Access-Control-Allow-Methods"] = methods
     response.headers["Access-Control-Allow-Headers"] = headers
     response.headers["Vary"] = "Origin"
+
+
+TABLET_DIST = ROOT / "tablet" / "dist"  # npm run build:tablet
+
+
+@app.get("/tp/assets/{name}", include_in_schema=False)
+async def tablet_asset(name: str) -> FileResponse:
+    path = TABLET_DIST / "assets" / name
+    if "/" in name or "\\" in name or name.startswith(".") or not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@app.get("/tp/{view}", include_in_schema=False)
+async def tablet_page(view: str) -> FileResponse:
+    """A tile for a Touch Portal web view: /tp/live, /tp/schedule, /tp/weather, /tp/clock (add ?token=)."""
+    page = TABLET_DIST / "tablet.html"
+    if not page.is_file():
+        raise HTTPException(404, "tablet pages not built: npm run build:tablet")
+    return FileResponse(page, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/health")

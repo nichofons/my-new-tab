@@ -9,6 +9,7 @@ node_modules/
 
 # Build output
 extension/dist/
+tablet/dist/
 web-ext-artifacts/
 
 # Local state and secrets
