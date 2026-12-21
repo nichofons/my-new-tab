@@ -117,13 +117,21 @@
         </p>
       {:else if isToday}
         {@const allDay = day.events.filter((e) => e.allDay)}
+        {@const timed = day.events.filter((e) => !e.allDay)}
         {@const placed = place(day.date, day.events)}
         <div class="split">
           <div class="daily">
-            {#if allDay.length}
+            {#if allDay.length || timed.length}
               <ul>
                 {#each allDay as e, i (i)}
                   <li class="allday" style:--cal={color(e.calendar)} title={e.title}>{e.title}</li>
+                {/each}
+                <!-- The timetable's events again, as a list: easier to read at a glance. -->
+                {#each timed as e, i (i)}
+                  <li class="brief" class:past={past(e.end)} style:--cal={color(e.calendar)} title="{span(e.start, e.end)} · {e.title}">
+                    <span class="when">{span(e.start, e.end)}</span>
+                    <span class="title">{e.title}</span>
+                  </li>
                 {/each}
               </ul>
             {/if}
@@ -274,6 +282,10 @@
   .brief .when {
     font-size: 0.7rem;
     color: var(--text-muted);
+  }
+
+  .brief.past {
+    opacity: 0.45;
   }
 
   .brief .title {
