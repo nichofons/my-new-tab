@@ -282,7 +282,8 @@ virtual camera turn it on, and change each widget's level (`public`, `redact` or
 If you stream from one Firefox profile and browse in another, give each its own mode under
 **Settings → This Firefox profile**. Each profile keeps its own choice:
 
-- **Streaming profile:** always private, live or not, so there's nothing to forget. The rest of Settings stays
+- **Streaming profile:** always private, live or not, so there's nothing to forget. The Tasks card isn't on
+  the page at all. The rest of Settings stays
   locked in this profile. Change settings from your other profile.
 - **Off-stream profile:** never private, even while you're live, so your tasks and calendar stay visible on the
   screen that isn't captured.

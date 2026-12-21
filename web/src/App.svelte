@@ -18,6 +18,7 @@
   import { connection } from './lib/connection.svelte';
   import { complete, mergeBookmarks, renameCard, type Item } from './lib/layout';
   import { actionFor } from './lib/shortcuts';
+  import { profileMode } from './lib/profile';
 
   const widgets = $derived(connection.data?.widgets);
   const privacy = $derived(connection.privacy);
@@ -47,9 +48,12 @@
 
   // On a narrow page (2 columns or fewer) there's no Live card: whoever is live shows at the end of the bookmarks.
   const compact = $derived(cols <= 2);
+  // The streaming profile has no Tasks card at all: not even an empty one in its place.
+  const streamProfile = profileMode() === 'stream';
   const ids = $derived(
     ['bookmarks', 'tasks', 'anki', 'live', 'news']
       .filter((id) => id !== 'live' || !compact)
+      .filter((id) => id !== 'tasks' || !streamProfile)
       .filter((id) => placeholders || !hidden(id)),
   );
   let now = $state(Date.now());
