@@ -252,7 +252,9 @@ Counts are read every 2 minutes. Every 20 minutes (`pollMinutes`) it first syncs
 from your phone count. It never syncs while a review card is open in Anki, since that would pull you out of the
 review. A failed sync shows as a warning on the card. No AnkiWeb password is stored here; Anki handles the sign-in.
 
-**Reviewing on the card:** pick a deck and click **Review**. The card drives Anki desktop's own reviewer, so Anki
+**Reviewing on the card:** click **Review**. Decks go in the order in `config.json` → `anki.reviewOrder` (for example
+`["Kaishi 1.5k", "kanjistudy", "mined"]`; empty means the card's order): each one until it's done, then the
+next, without stopping. Edit it under **Settings → Advanced**. The card drives Anki desktop's own reviewer, so Anki
 picks the cards and records your answers exactly as if you'd reviewed in Anki. Cards keep their note type's styling,
 scaled down to fit, with images from your media folder. Click the card, then use **Space** to show the answer and
 **1**–**4** (Again, Hard, Good, Easy) to answer; Space on the answer side means Good. The **×** stops reviewing and

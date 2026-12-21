@@ -16,14 +16,14 @@
   let busy = $state(false);
   let problem = $state('');
   let finished = $state(''); // the deck just finished
-  let deck = $state('');
   let box = $state<HTMLElement>();
 
-  // Decks with something due, for the picker; the first one is picked unless you've chosen.
-  const dueDecks = $derived((data?.decks ?? []).filter((d) => d.due > 0));
-  $effect(() => {
-    if (!dueDecks.some((d) => d.name === deck)) deck = dueDecks[0]?.name ?? '';
-  });
+  // Decks are reviewed in a set order (config.json → anki.reviewOrder, else the card's order): each one until it's
+  // done, then the next. `done` remembers decks finished here, since the counts catch up a moment later.
+  let done = $state<string[]>([]);
+  const order = $derived(data?.reviewOrder.length ? data.reviewOrder : (data?.decks ?? []).map((d) => d.name));
+  const dueOf = (name: string) => data?.decks.find((d) => d.name === name)?.due ?? 0;
+  const queue = $derived(order.filter((name) => dueOf(name) > 0 && !done.includes(name)));
 
   // Pick up a review already open in Anki (say, after a reload).
   $effect(() => {
@@ -54,8 +54,29 @@
     }
   }
 
-  const start = () => deck && run(() => ankiApi.startReview(deck));
-  const answer = (ease: number) => card && run(() => ankiApi.answer(card!.cardId, ease), card.deck);
+  // The next deck in the order with cards left (a deck Anki says is empty counts as done).
+  async function nextDeck(): Promise<{ card: ReviewCard | null }> {
+    for (const name of queue) {
+      const s = await ankiApi.startReview(name);
+      if (s.card) return { card: s.card };
+      done = [...done, name];
+    }
+    return { card: null };
+  }
+
+  const start = () => run(nextDeck, finished);
+
+  async function answer(ease: number): Promise<void> {
+    if (!card) return;
+    const deck = card.deck;
+    await run(async () => {
+      const s = await ankiApi.answer(card!.cardId, ease);
+      if (s.card) return s;
+      done = [...done, deck]; // this deck is finished: on to the next one
+      finished = deck;
+      return nextDeck();
+    }, deck);
+  }
 
   async function stop(): Promise<void> {
     setCard(null);
@@ -135,16 +156,12 @@
             <button type="button" class="show" disabled={busy} onclick={() => (shown = true)}>Show answer</button>
           {/if}
         </div>
-      {:else if dueDecks.length}
-        <div class="startline">
-          <select bind:value={deck} aria-label="Deck to review">
-            {#each dueDecks as d (d.id)}<option value={d.name}>{d.name} · {d.due}</option>{/each}
-          </select>
-          <button type="button" class="show go" disabled={busy || !deck} onclick={start}>Review</button>
-        </div>
-        {#if finished}<p class="finished">Finished {finished} for now</p>{/if}
+      {:else if queue.length}
+        <button type="button" class="show start" disabled={busy} onclick={start}>
+          Review <span class="next">{queue[0]} · {dueOf(queue[0])}{queue.length > 1 ? `, then ${queue.length - 1} more` : ''}</span>
+        </button>
       {:else if finished}
-        <p class="finished">Finished {finished} for now</p>
+        <p class="finished">All done for now</p>
       {/if}
       {#if problem}<p class="warn">{problem}</p>{/if}
     {/if}
@@ -266,9 +283,14 @@
     padding: 8px;
   }
 
-  .go {
-    padding: 4px 14px;
-    flex: none;
+  .start {
+    margin-top: 10px;
+    width: 100%;
+  }
+
+  .next {
+    color: var(--text-muted);
+    font-size: 0.75rem;
   }
 
   .answers {
@@ -297,17 +319,6 @@
   .show:hover:not(:disabled),
   .ease:hover:not(:disabled) {
     border-color: var(--text-muted);
-  }
-
-  .startline {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-  }
-
-  .startline select {
-    flex: 1;
-    min-width: 0;
   }
 
   .finished {

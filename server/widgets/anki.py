@@ -45,6 +45,7 @@ class AnkiData(BaseModel):
     syncError: Optional[str] = None  # why the last sync failed, if it did
     syncWaiting: bool = False  # a sync is due but waits because a review is open in Anki
     unknown: list[str] = []  # deck names in config.json that Anki doesn't have
+    reviewOrder: list[str] = []  # config.json's anki.reviewOrder: decks to review in this order
 
 
 class AnkiError(RuntimeError):
@@ -87,7 +88,7 @@ class AnkiWidget(Widget):
 
     def redact(self, data: AnkiData) -> AnkiData:
         """Totals only; deck names can say a lot about you."""
-        return data.model_copy(update={"decks": [], "unknown": []})
+        return data.model_copy(update={"decks": [], "unknown": [], "reviewOrder": []})
 
     async def call(self, ctx: WidgetContext, action: str, params: Optional[dict] = None, *,
                    timeout: float = READ_TIMEOUT) -> Any:
@@ -163,4 +164,5 @@ class AnkiWidget(Widget):
             new=sum(d.new for d in decks), learn=sum(d.learn for d in decks), review=sum(d.review for d in decks),
             due=sum(d.due for d in decks), reviewedToday=reviewed,
             syncedAt=self._synced_at, syncError=self._sync_error, syncWaiting=self._waiting, unknown=unknown,
+            reviewOrder=list(ctx.config.anki.reviewOrder),
         )

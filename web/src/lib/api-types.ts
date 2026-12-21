@@ -711,6 +711,11 @@ export interface components {
              * @default all
              */
             decks: "all" | string[];
+            /**
+             * Revieworder
+             * @default []
+             */
+            reviewOrder: string[];
         } & {
             [key: string]: unknown;
         };
@@ -754,6 +759,11 @@ export interface components {
              * @default []
              */
             unknown: string[];
+            /**
+             * Revieworder
+             * @default []
+             */
+            reviewOrder: string[];
         };
         /** AnkiDeck */
         AnkiDeck: {

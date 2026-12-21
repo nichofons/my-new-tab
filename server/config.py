@@ -100,6 +100,8 @@ class AnkiConfig(_Section):
     syncBeforeRead: bool = True  # sync Anki with AnkiWeb first, so reviews done on your phone count
     pollMinutes: int = Field(default=20, ge=5, le=24 * 60)  # how often to sync with AnkiWeb
     decks: Union[Literal["all"], list[str]] = "all"  # "all" top-level decks, or a list of deck names
+    # The order to review decks in on the new tab: each one until it's done, then the next. Empty: the card's order.
+    reviewOrder: list[str] = []
 
     @field_validator("url")
     @classmethod
