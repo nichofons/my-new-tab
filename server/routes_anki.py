@@ -78,6 +78,8 @@ class ReviewCard(BaseModel):
     css: str  # the note type's styling, for the card's own shadow DOM
     buttons: list[int]  # the answer buttons Anki offers, 1 (Again) to 4 (Easy)
     nextReviews: list[str]  # the interval after each button, e.g. "10m", "4d"
+    questionAudio: bool = False  # the side has audio: Anki plays it (the page can ask for a replay)
+    answerAudio: bool = False
 
 
 class ReviewState(BaseModel):
@@ -99,7 +101,7 @@ for _tag in _TAGS:
     _ATTRS.setdefault(_tag, set()).update({"style", "class", "lang", "title"})
 _ATTRS["font"] |= {"color", "size", "face"}
 _ATTRS["img"] |= {"src", "alt", "width", "height"}
-_PLAY = re.compile(r"\[(?:anki:play:[aq]:\d+|sound:[^\]]*)\]")  # audio tags: no audio on the card (yet)
+_PLAY = re.compile(r"\[(?:anki:play:[aq]:\d+|sound:[^\]]*)\]")  # audio tags: Anki itself plays the audio
 _BIDI = str.maketrans("", "", "\u2066\u2067\u2068\u2069")
 
 
@@ -125,11 +127,13 @@ async def _current(request: Request) -> ReviewState:
         raise HTTPException(502, str(exc)) from None
     if not c:
         return ReviewState()
+    q, a = c.get("question", ""), c.get("answer", "")
     return ReviewState(card=ReviewCard(
         cardId=c["cardId"], deck=c.get("deckName", ""),
         question=clean_card_html(c.get("question", "")), answer=clean_card_html(c.get("answer", "")),
         css=c.get("css", ""), buttons=list(c.get("buttons") or [1, 2, 3, 4]),
         nextReviews=[str(n).translate(_BIDI) for n in c.get("nextReviews") or []],
+        questionAudio=bool(_PLAY.search(q)), answerAudio=bool(_PLAY.search(a)),
     ))
 
 
@@ -163,7 +167,8 @@ async def answer(body: Answer, request: Request) -> ReviewState:
         raise HTTPException(409, "Anki is showing a different card now")
     w, ctx = _widget(request), request.app.state.cache.ctx
     try:
-        await w.call(ctx, "guiShowAnswer")  # Anki only accepts an answer once the answer side is shown
+        if getattr(request.app.state, "anki_answer_shown", None) != body.cardId:
+            await w.call(ctx, "guiShowAnswer")  # Anki only accepts an answer once the answer side is shown
         ok = await w.call(ctx, "guiAnswerCard", {"ease": body.ease})
     except AnkiError as exc:
         raise HTTPException(502, str(exc)) from None
@@ -175,6 +180,36 @@ async def answer(body: Answer, request: Request) -> ReviewState:
     st.background.add(task)
     task.add_done_callback(st.background.discard)
     return await _current(request)
+
+
+class CardRef(BaseModel):
+    cardId: int
+
+
+@router.post("/review/show", status_code=204)
+async def show_answer(body: CardRef, request: Request) -> Response:
+    """Show the answer in Anki too, so Anki plays its audio (the readings) as it would in a normal review."""
+    unlocked(request)
+    now = await _current(request)
+    if now.card is None or now.card.cardId != body.cardId:
+        raise HTTPException(409, "Anki is showing a different card now")
+    try:
+        await _widget(request).call(request.app.state.cache.ctx, "guiShowAnswer")
+    except AnkiError as exc:
+        raise HTTPException(502, str(exc)) from None
+    request.app.state.anki_answer_shown = body.cardId  # answering won't show it (and play it) again
+    return Response(status_code=204)
+
+
+@router.post("/review/replay", status_code=204)
+async def replay(request: Request) -> Response:
+    """Play the audio on the side Anki is showing again."""
+    unlocked(request)
+    try:
+        await _widget(request).call(request.app.state.cache.ctx, "guiPlayAudio")
+    except AnkiError as exc:
+        raise HTTPException(502, str(exc)) from None
+    return Response(status_code=204)
 
 
 @router.post("/review/stop", status_code=204)

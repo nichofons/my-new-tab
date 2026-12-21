@@ -333,6 +333,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/anki/review/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show Answer
+         * @description Show the answer in Anki too, so Anki plays its audio (the readings) as it would in a normal review.
+         */
+        post: operations["show_answer_api_anki_review_show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anki/review/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay
+         * @description Play the audio on the side Anki is showing again.
+         */
+        post: operations["replay_api_anki_review_replay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/anki/review/stop": {
         parameters: {
             query?: never;
@@ -963,6 +1003,11 @@ export interface components {
              */
             failed: boolean;
         };
+        /** CardRef */
+        CardRef: {
+            /** Cardid */
+            cardId: number;
+        };
         /** ClientBootstrap */
         ClientBootstrap: {
             /** Client */
@@ -1359,6 +1404,16 @@ export interface components {
             buttons: number[];
             /** Nextreviews */
             nextReviews: string[];
+            /**
+             * Questionaudio
+             * @default false
+             */
+            questionAudio: boolean;
+            /**
+             * Answeraudio
+             * @default false
+             */
+            answerAudio: boolean;
         };
         /** ReviewState */
         ReviewState: {
@@ -2559,6 +2614,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    show_answer_api_anki_review_show_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_api_anki_review_replay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

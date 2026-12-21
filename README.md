@@ -258,7 +258,9 @@ next, without stopping. Edit it under **Settings → Advanced**. The card drives
 picks the cards and records your answers exactly as if you'd reviewed in Anki. Cards keep their note type's styling,
 scaled down to fit, with images from your media folder. Click the card, then use **Space** to show the answer and
 **1**–**4** (Again, Hard, Good, Easy) to answer; Space on the answer side means Good. The **×** stops reviewing and
-returns Anki to its deck list, so syncing can carry on. Audio isn't played, scripts in card templates don't run, and
+returns Anki to its deck list, so syncing can carry on. Showing the answer shows it in Anki too, so Anki plays the readings as in a normal review (if
+the deck plays audio automatically); the **▶** next to the deck name, or **R**, plays them again. Scripts in card
+templates don't run, and
 reviewing is off while privacy mode is on. If you answer in Anki itself meanwhile, the card notices and catches up
 instead of answering the wrong card.
 

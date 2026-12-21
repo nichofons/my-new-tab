@@ -59,6 +59,8 @@ class FakeAnki:
                 self.queue.pop(0)
                 self.answer_shown = False
                 self.reviewing = bool(self.queue)
+        elif action == "guiPlayAudio":
+            result = True
         elif action == "guiDeckBrowser":
             self.reviewing = False
         elif action == "retrieveMediaFile":
@@ -243,3 +245,21 @@ def test_no_review_in_privacy_mode(client, anki):
     assert client.get("/api/anki/review", headers=EXT).status_code == 423
     assert client.get("/api/anki/media/cat.png", headers=EXT).status_code == 423
     assert "guiDeckReview" not in anki.actions()
+
+
+def test_show_answer_in_anki_so_it_plays_the_readings(client, anki):
+    anki.queue = [card(1, "場所"), card(2, "時間")]
+    first = client.post("/api/anki/review/start", json={"deck": "Japanese"}, headers=EXT).json()["card"]
+    assert first["answerAudio"] is True and first["questionAudio"] is False
+
+    assert client.post("/api/anki/review/show", json={"cardId": 1}, headers=EXT).status_code == 204
+    assert anki.answer_shown is True
+    assert client.post("/api/anki/review/replay", headers=EXT).status_code == 204
+    assert client.post("/api/anki/review/show", json={"cardId": 9}, headers=EXT).status_code == 409
+
+    client.post("/api/anki/review/answer", json={"cardId": 1, "ease": 3}, headers=EXT)
+    # Already shown: answering doesn't show it again (which would play the audio a second time).
+    assert anki.actions().count("guiShowAnswer") == 1 and anki.answers == [3]
+    # The next card wasn't shown first, so answering it shows it.
+    client.post("/api/anki/review/answer", json={"cardId": 2, "ease": 3}, headers=EXT)
+    assert anki.actions().count("guiShowAnswer") == 2

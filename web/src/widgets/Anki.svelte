@@ -85,10 +85,21 @@
 
   const LABELS: Record<number, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
 
+  // Showing the answer here shows it in Anki too, so Anki plays the readings as in a normal review.
+  function reveal(): void {
+    if (!card || shown) return;
+    shown = true;
+    ankiApi.showAnswer(card.cardId).catch((e) => (problem = e instanceof HttpError ? e.message : "Couldn't reach Anki"));
+  }
+
+  const hasAudio = $derived(!!card && (shown ? card.answerAudio : card.questionAudio));
+
   function onkey(e: KeyboardEvent): void {
     if (!card || busy || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!shown && (e.key === ' ' || e.key === 'Enter')) {
-      shown = true;
+      reveal();
+    } else if (e.key.toLowerCase() === 'r' && hasAudio) {
+      ankiApi.replay().catch(() => {});
     } else if (shown && card.buttons.includes(Number(e.key))) {
       answer(Number(e.key));
     } else if (shown && (e.key === ' ' || e.key === 'Enter')) {
@@ -138,6 +149,9 @@
         <div class="review-box" role="group" tabindex="0" bind:this={box} onkeydown={onkey} aria-label="Anki card from {card.deck}">
           <div class="deckline">
             <span>{card.deck}</span>
+            {#if hasAudio}
+              <button type="button" class="replay" title="Play the audio again (R)" aria-label="Play the audio again" onclick={() => ankiApi.replay().catch(() => {})}>▶</button>
+            {/if}
             <button type="button" class="stop" title="Stop reviewing" onclick={stop}>×</button>
           </div>
           <div class="face">
@@ -153,7 +167,7 @@
               {/each}
             </div>
           {:else}
-            <button type="button" class="show" disabled={busy} onclick={() => (shown = true)}>Show answer</button>
+            <button type="button" class="show" disabled={busy} onclick={reveal}>Show answer</button>
           {/if}
         </div>
       {:else if queue.length}
@@ -245,6 +259,23 @@
     align-items: center;
     font-size: 0.72rem;
     color: var(--text-muted);
+  }
+
+  .replay {
+    margin-left: auto;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .replay:hover {
+    color: var(--text);
+  }
+
+  .replay + .stop {
+    margin-left: 4px;
   }
 
   .stop {

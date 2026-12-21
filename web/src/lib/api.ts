@@ -121,6 +121,8 @@ export const ankiApi = {
   review: () => send<ReviewState>('GET', '/api/anki/review', undefined, 8000),
   startReview: (deck: string) => send<ReviewState>('POST', '/api/anki/review/start', { deck }, 10_000),
   answer: (cardId: number, ease: number) => send<ReviewState>('POST', '/api/anki/review/answer', { cardId, ease }, 10_000),
+  showAnswer: (cardId: number) => send<void>('POST', '/api/anki/review/show', { cardId }, 5000),
+  replay: () => send<void>('POST', '/api/anki/review/replay', undefined, 5000),
   stopReview: () => send<void>('POST', '/api/anki/review/stop', undefined, 5000),
 };
 
