@@ -110,11 +110,18 @@ export type YouTubeVideo = S['YouTubeVideo'];
 
 export type AnkiData = S['AnkiData'];
 
+export type ReviewState = components['schemas']['ReviewState'];
+export type ReviewCard = components['schemas']['ReviewCard'];
+
 export const ankiApi = {
   // A sync with AnkiWeb can take a while.
   sync: () => send<void>('POST', '/api/anki/sync', undefined, 100_000),
   open: (deckId: number) => send<void>('POST', '/api/anki/open', { deckId }, 5000),
   decks: () => send<string[]>('GET', '/api/anki/decks', undefined, 5000),
+  review: () => send<ReviewState>('GET', '/api/anki/review', undefined, 8000),
+  startReview: (deck: string) => send<ReviewState>('POST', '/api/anki/review/start', { deck }, 10_000),
+  answer: (cardId: number, ease: number) => send<ReviewState>('POST', '/api/anki/review/answer', { cardId, ease }, 10_000),
+  stopReview: () => send<void>('POST', '/api/anki/review/stop', undefined, 5000),
 };
 
 export type BookmarkGroup = S['Group'];

@@ -271,6 +271,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/anki/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review
+         * @description The card Anki desktop is reviewing now, if any.
+         */
+        get: operations["review_api_anki_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anki/review/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Review
+         * @description Start reviewing a deck in Anki desktop, and return its first card.
+         */
+        post: operations["start_review_api_anki_review_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anki/review/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description Answer the current card (1 Again … 4 Easy) and return the next one.
+         *
+         *     Refused (409) if Anki has moved on to another card meanwhile, say because you answered it in Anki itself.
+         */
+        post: operations["answer_api_anki_review_answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anki/review/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Review
+         * @description Leave the reviewer in Anki desktop (back to its deck list), so syncing can carry on.
+         */
+        post: operations["stop_review_api_anki_review_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anki/media/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Media
+         * @description A file from Anki's media folder (card images), by name.
+         */
+        get: operations["media_api_anki_media__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/layout/{cols}": {
         parameters: {
             query?: never;
@@ -679,6 +781,13 @@ export interface components {
              * @default 0
              */
             due: number;
+        };
+        /** Answer */
+        Answer: {
+            /** Cardid */
+            cardId: number;
+            /** Ease */
+            ease: number;
         };
         /** Bookmark */
         Bookmark: {
@@ -1224,6 +1333,27 @@ export interface components {
              */
             read: boolean;
         };
+        /** ReviewCard */
+        ReviewCard: {
+            /** Cardid */
+            cardId: number;
+            /** Deck */
+            deck: string;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+            /** Css */
+            css: string;
+            /** Buttons */
+            buttons: number[];
+            /** Nextreviews */
+            nextReviews: string[];
+        };
+        /** ReviewState */
+        ReviewState: {
+            card?: components["schemas"]["ReviewCard"] | null;
+        };
         /** SearchConfig */
         SearchConfig: {
             /**
@@ -1280,6 +1410,11 @@ export interface components {
             secrets: components["schemas"]["SecretInfo"][];
             /** Widgets */
             widgets: components["schemas"]["WidgetInfo"][];
+        };
+        /** StartReview */
+        StartReview: {
+            /** Deck */
+            deck: string;
         };
         /** Story */
         Story: {
@@ -2315,6 +2450,149 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_api_anki_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewState"];
+                };
+            };
+        };
+    };
+    start_review_api_anki_review_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_api_anki_review_answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_review_api_anki_review_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    media_api_anki_media__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/*": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

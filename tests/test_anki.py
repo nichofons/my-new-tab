@@ -24,6 +24,9 @@ class FakeAnki:
         self.calls: list[dict] = []
         self.reviewing = False
         self.sync_error = None
+        self.queue: list[dict] = []  # cards for the reviewer, first = current
+        self.answers: list[int] = []
+        self.answer_shown = False
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
@@ -39,10 +42,27 @@ class FakeAnki:
         elif action == "getNumCardsReviewedToday":
             result = 17
         elif action == "guiCurrentCard":
-            if self.reviewing:
+            if self.reviewing and self.queue:
+                result = self.queue[0]
+            elif self.reviewing:
                 result = {"cardId": 1}
             else:
                 error = "Gui review is not currently active."
+        elif action == "guiDeckReview":
+            self.reviewing, result = True, True
+        elif action == "guiShowAnswer":
+            self.answer_shown, result = True, True
+        elif action == "guiAnswerCard":
+            result = self.answer_shown
+            if result:
+                self.answers.append(params["ease"])
+                self.queue.pop(0)
+                self.answer_shown = False
+                self.reviewing = bool(self.queue)
+        elif action == "guiDeckBrowser":
+            self.reviewing = False
+        elif action == "retrieveMediaFile":
+            result = "iVBORw0KGgo=" if params["filename"] == "cat.png" else False
         elif action == "sync":
             error = self.sync_error
         elif action == "guiDeckOverview":
@@ -165,3 +185,61 @@ def test_deck_names_when_anki_is_closed(client):
     r = client.get("/api/anki/decks", headers=EXT)
     assert r.status_code == 502 and "isn't running" in r.json()["detail"]
 
+
+
+def card(card_id, word):
+    style = "<style>.card { font-size: 44px; }</style>"
+    return {
+        "cardId": card_id, "deckName": "Japanese", "css": ".card { font-size: 44px; }",
+        "question": f"{style}<div onclick=\"steal()\">{word}</div><script>alert(1)</script>",
+        "answer": f"{style}<ruby><rb>{word}</rb><rt>ば</rt></ruby>[anki:play:a:0]<img src=\"cat.png\" onerror=\"x()\">",
+        "buttons": [1, 2, 3, 4], "nextReviews": ["\u206810\u2069m", "1d", "4d", "9d"], "fields": {}, "template": "Card 1",
+    }
+
+
+def test_review_a_deck_through_ankis_reviewer(client, anki):
+    anki.queue = [card(1, "場所"), card(2, "時間")]
+    assert client.get("/api/anki/review", headers=EXT).json() == {"card": None}
+
+    first = client.post("/api/anki/review/start", json={"deck": "Japanese"}, headers=EXT).json()["card"]
+    assert first["cardId"] == 1 and first["deck"] == "Japanese" and first["nextReviews"][0] == "10m"
+    # Cleaned: no scripts, handlers, <style> or audio tags; the CSS comes separately.
+    assert first["question"] == "<div>場所</div>"
+    assert first["answer"] == '<ruby><rb>場所</rb><rt>ば</rt></ruby><img src="cat.png">'
+    assert first["css"] == ".card { font-size: 44px; }"
+
+    nxt = client.post("/api/anki/review/answer", json={"cardId": 1, "ease": 3}, headers=EXT).json()["card"]
+    assert nxt["cardId"] == 2 and anki.answers == [3]
+    acts = anki.actions()
+    assert acts.index("guiShowAnswer") < acts.index("guiAnswerCard")  # Anki needs the answer shown first
+
+    # A stale answer (Anki moved on) is refused, not applied to the wrong card.
+    assert client.post("/api/anki/review/answer", json={"cardId": 1, "ease": 1}, headers=EXT).status_code == 409
+    assert anki.answers == [3]
+
+    done = client.post("/api/anki/review/answer", json={"cardId": 2, "ease": 1}, headers=EXT).json()
+    assert done == {"card": None} and anki.answers == [3, 1]
+
+
+def test_stop_review_returns_anki_to_its_deck_list(client, anki):
+    anki.queue = [card(1, "場所")]
+    client.post("/api/anki/review/start", json={"deck": "Japanese"}, headers=EXT)
+    assert client.post("/api/anki/review/stop", headers=EXT).status_code == 204
+    assert anki.actions()[-1] == "guiDeckBrowser" and anki.reviewing is False
+
+
+def test_card_images_from_ankis_media_folder(client, anki):
+    r = client.get("/api/anki/media/cat.png", headers=EXT)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content.startswith(b"\x89PNG")
+    assert client.get("/api/anki/media/missing.png", headers=EXT).status_code == 404
+    assert client.get("/api/anki/media/..%5Ccollection.anki2", headers=EXT).status_code == 404
+    assert client.get("/api/anki/media/notes.txt", headers=EXT).status_code == 404
+
+
+def test_no_review_in_privacy_mode(client, anki):
+    anki.queue = [card(1, "場所")]
+    client.post("/api/privacy", json={"mode": "on"}, headers=EXT)
+    assert client.post("/api/anki/review/start", json={"deck": "Japanese"}, headers=EXT).status_code == 423
+    assert client.get("/api/anki/review", headers=EXT).status_code == 423
+    assert client.get("/api/anki/media/cat.png", headers=EXT).status_code == 423
+    assert "guiDeckReview" not in anki.actions()

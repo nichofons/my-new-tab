@@ -1,13 +1,83 @@
 <script lang="ts">
-  // Anki: cards due today, in Anki's colors, and how many you've reviewed. The totals and "Review now" open
-  // AnkiWeb.
+  // Anki: cards due today, in Anki's colors, and a review right here. Reviewing drives Anki desktop's own reviewer
+  // through AnkiConnect, so Anki picks the cards and records the answers. Space shows the answer, 1–4 answer
+  // (while the card has focus: elsewhere 1–9 open bookmarks). Hidden while privacy mode is on.
+  import AnkiCardView from '../components/AnkiCardView.svelte';
   import Card from '../components/Card.svelte';
-  import type { Widgets } from '../lib/api';
+  import { ankiApi, HttpError, type ReviewCard, type Widgets } from '../lib/api';
 
-  let { entry }: { entry: Widgets['anki'] | undefined } = $props();
+  let { entry, privacy = false }: { entry: Widgets['anki'] | undefined; privacy?: boolean } = $props();
 
   const data = $derived(entry?.data);
   const ANKIWEB = 'https://ankiweb.net/decks';
+
+  let card = $state<ReviewCard | null>(null);
+  let shown = $state(false); // the answer side is showing
+  let busy = $state(false);
+  let problem = $state('');
+  let finished = $state(''); // the deck just finished
+  let deck = $state('');
+  let box = $state<HTMLElement>();
+
+  // Decks with something due, for the picker; the first one is picked unless you've chosen.
+  const dueDecks = $derived((data?.decks ?? []).filter((d) => d.due > 0));
+  $effect(() => {
+    if (!dueDecks.some((d) => d.name === deck)) deck = dueDecks[0]?.name ?? '';
+  });
+
+  // Pick up a review already open in Anki (say, after a reload).
+  $effect(() => {
+    if (privacy) {
+      card = null;
+      return;
+    }
+    ankiApi.review().then((s) => setCard(s.card ?? null), () => {});
+  });
+
+  function setCard(next: ReviewCard | null, done = ''): void {
+    card = next;
+    shown = false;
+    finished = next ? '' : done;
+  }
+
+  async function run(fn: () => Promise<{ card?: ReviewCard | null }>, done = ''): Promise<void> {
+    busy = true;
+    problem = '';
+    try {
+      setCard((await fn()).card ?? null, done);
+      box?.focus();
+    } catch (e) {
+      problem = e instanceof HttpError ? e.message : "Couldn't reach Anki";
+      if (e instanceof HttpError && e.status === 409) ankiApi.review().then((s) => setCard(s.card ?? null), () => {});
+    } finally {
+      busy = false;
+    }
+  }
+
+  const start = () => deck && run(() => ankiApi.startReview(deck));
+  const answer = (ease: number) => card && run(() => ankiApi.answer(card!.cardId, ease), card.deck);
+
+  async function stop(): Promise<void> {
+    setCard(null);
+    await ankiApi.stopReview().catch(() => {});
+  }
+
+  const LABELS: Record<number, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
+
+  function onkey(e: KeyboardEvent): void {
+    if (!card || busy || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!shown && (e.key === ' ' || e.key === 'Enter')) {
+      shown = true;
+    } else if (shown && card.buttons.includes(Number(e.key))) {
+      answer(Number(e.key));
+    } else if (shown && (e.key === ' ' || e.key === 'Enter')) {
+      answer(3); // like Anki: space on the answer side means Good
+    } else {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  }
 </script>
 
 <!-- Before the first good read there's nothing to be stale, so the error is explained in the body instead. -->
@@ -39,8 +109,45 @@
     </a>
     <div class="below">
       {#if data.reviewedToday != null}<span class="today">{data.reviewedToday} reviewed today</span>{/if}
-      {#if data.due}<a class="review" href={ANKIWEB}>Review now</a>{/if}
     </div>
+
+    {#if !privacy}
+      {#if card}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+        <div class="review-box" role="group" tabindex="0" bind:this={box} onkeydown={onkey} aria-label="Anki card from {card.deck}">
+          <div class="deckline">
+            <span>{card.deck}</span>
+            <button type="button" class="stop" title="Stop reviewing" onclick={stop}>×</button>
+          </div>
+          <div class="face">
+            <AnkiCardView html={shown ? card.answer : card.question} css={card.css} />
+          </div>
+          {#if shown}
+            <div class="answers">
+              {#each card.buttons as ease (ease)}
+                <button type="button" class="ease e{ease}" disabled={busy} onclick={() => answer(ease)}>
+                  <span class="iv">{card.nextReviews[ease - 1] ?? ''}</span>
+                  {LABELS[ease] ?? ease}
+                </button>
+              {/each}
+            </div>
+          {:else}
+            <button type="button" class="show" disabled={busy} onclick={() => (shown = true)}>Show answer</button>
+          {/if}
+        </div>
+      {:else if dueDecks.length}
+        <div class="startline">
+          <select bind:value={deck} aria-label="Deck to review">
+            {#each dueDecks as d (d.id)}<option value={d.name}>{d.name} · {d.due}</option>{/each}
+          </select>
+          <button type="button" class="show go" disabled={busy || !deck} onclick={start}>Review</button>
+        </div>
+        {#if finished}<p class="finished">Finished {finished} for now</p>{/if}
+      {:else if finished}
+        <p class="finished">Finished {finished} for now</p>
+      {/if}
+      {#if problem}<p class="warn">{problem}</p>{/if}
+    {/if}
     {#if data.syncError}<p class="warn">Sync failed: {data.syncError}</p>{/if}
     {#if data.unknown.length}<p class="warn">No such deck in Anki: {data.unknown.join(', ')}</p>{/if}
   {/if}
@@ -107,14 +214,106 @@
     margin-top: 2px;
   }
 
-  .review {
-    margin-left: auto;
-    color: var(--accent);
-    font-size: 0.8rem;
+  .review-box {
+    display: flex;
+    flex-direction: column;
+    margin-top: 10px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    outline: none;
   }
 
-  .review:hover {
-    text-decoration: underline;
+  .deckline {
+    display: flex;
+    align-items: center;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .stop {
+    margin-left: auto;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .stop:hover {
+    color: var(--text);
+  }
+
+  .face {
+    height: 200px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    margin: 4px 0 8px;
+  }
+
+  .show,
+  .ease {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-hover);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+
+  .show {
+    padding: 8px;
+  }
+
+  .go {
+    padding: 4px 14px;
+    flex: none;
+  }
+
+  .answers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .ease {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 0 6px;
+  }
+
+  .iv {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  .e1 { color: #ff6b6b; }
+  .e2 { color: var(--text-muted); }
+  .e3 { color: #69db7c; }
+  .e4 { color: #74c0fc; }
+
+  .show:hover:not(:disabled),
+  .ease:hover:not(:disabled) {
+    border-color: var(--text-muted);
+  }
+
+  .startline {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .startline select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .finished {
+    margin: 8px 0 0;
+    font-size: 0.8rem;
+    color: var(--ok);
   }
 
   .today {

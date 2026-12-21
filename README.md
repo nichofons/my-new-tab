@@ -241,7 +241,7 @@ calendars are hidden.
 ## Anki
 
 The Anki card shows the cards due today in Anki's colors (blue new, red learning, green review) and how many
-you've reviewed today; click it, or **Review now**, to open AnkiWeb. It reads them from Anki desktop through the
+you've reviewed today; click the totals to open AnkiWeb. It reads them from Anki desktop through the
 [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on, so Anki has to be running:
 
 1. In Anki, *Tools → Add-ons → Get Add-ons…* and enter code `2055492159`. Restart Anki.
@@ -251,6 +251,14 @@ you've reviewed today; click it, or **Review now**, to open AnkiWeb. It reads th
 Counts are read every 2 minutes. Every 20 minutes (`pollMinutes`) it first syncs Anki with AnkiWeb, so reviews
 from your phone count. It never syncs while a review card is open in Anki, since that would pull you out of the
 review. A failed sync shows as a warning on the card. No AnkiWeb password is stored here; Anki handles the sign-in.
+
+**Reviewing on the card:** pick a deck and click **Review**. The card drives Anki desktop's own reviewer, so Anki
+picks the cards and records your answers exactly as if you'd reviewed in Anki. Cards keep their note type's styling,
+scaled down to fit, with images from your media folder. Click the card, then use **Space** to show the answer and
+**1**–**4** (Again, Hard, Good, Easy) to answer; Space on the answer side means Good. The **×** stops reviewing and
+returns Anki to its deck list, so syncing can carry on. Audio isn't played, scripts in card templates don't run, and
+reviewing is off while privacy mode is on. If you answer in Anki itself meanwhile, the card notices and catches up
+instead of answering the wrong card.
 
 Under **Settings → Anki** you can turn syncing off, change how often it syncs, and pick which decks count. "All
 decks" counts the top-level decks, which already include their subdecks. If Anki is closed, the card keeps showing

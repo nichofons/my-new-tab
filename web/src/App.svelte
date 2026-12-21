@@ -145,7 +145,7 @@
   {:else if id === 'tasks'}
     <Tasks entry={widgets?.tasks} />
   {:else if id === 'anki'}
-    <Anki entry={widgets?.anki} />
+    <Anki entry={widgets?.anki} privacy={!!privacy?.active} />
   {:else if id === 'live'}
     <Live twitch={widgets?.twitch} youtube={widgets?.youtube} />
   {:else if id === 'news'}
