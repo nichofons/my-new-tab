@@ -161,7 +161,7 @@
           Review <span class="next">{queue[0]} · {dueOf(queue[0])}{queue.length > 1 ? `, then ${queue.length - 1} more` : ''}</span>
         </button>
       {:else if finished}
-        <p class="finished">All done for now</p>
+        <p class="finished">Complete</p>
       {/if}
       {#if problem}<p class="warn">{problem}</p>{/if}
     {/if}
